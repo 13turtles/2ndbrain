@@ -58,9 +58,19 @@ export function getDb(): Promise<Database> {
   if (!dbPromise) {
     dbPromise = (async () => {
       const db = await Database.load("sqlite:2ndbrain.db");
-      for (const sql of SCHEMA) {
+        for (const sql of SCHEMA) {
         await db.execute(sql);
       }
+      await db.execute(
+        `CREATE VIRTUAL TABLE IF NOT EXISTS nodes_fts USING fts5(
+          id UNINDEXED, title, plain_text, tokenize='trigram'
+        )`
+      );
+      await db.execute(
+        `INSERT INTO nodes_fts (id, title, plain_text)
+         SELECT id, title, plain_text FROM nodes
+         WHERE type = 'note' AND id NOT IN (SELECT id FROM nodes_fts)`
+      );
       return db;
     })();
   }

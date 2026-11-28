@@ -8,13 +8,36 @@ import {
   purgeExpired,
   purgeNote,
   restoreNote,
+  searchNotes,
   softDeleteNote,
   updateNote,
   type Note,
 } from "./notes";
+import {
+  addTagToNote,
+  allTagNames,
+  listTags,
+  noteIdsWithTag,
+  removeTagFromNote,
+  tagsForNote,
+  type Tag,
+  type TagCount,
+} from "./tags";
 
 type Draft = { id: string; title: string; content: string; plain_text: string };
 type View = "canvas" | "notes" | "trash";
+
+const Dot = ({ color }: { color: string | null }) => (
+  <span
+    style={{
+      display: "inline-block",
+      width: 8,
+      height: 8,
+      borderRadius: "50%",
+      background: color ?? "var(--tea)",
+    }}
+  />
+);
 
 export default function App() {
   const [view, setView] = useState<View>("canvas");
@@ -26,10 +49,23 @@ export default function App() {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState("");
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Note[] | null>(null);
+  const [tagList, setTagList] = useState<TagCount[]>([]);
+  const [tagNames, setTagNames] = useState<string[]>([]);
+  const [noteTags, setNoteTags] = useState<Tag[]>([]);
+  const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [tagNoteIds, setTagNoteIds] = useState<Set<string> | null>(null);
+  const [tagInput, setTagInput] = useState("");
 
   const cur = useRef<Draft | null>(null);
   const dirty = useRef(false);
   const timer = useRef<number | undefined>(undefined);
+
+  const runSearch = async (q: string) => {
+    setQuery(q);
+    setResults(q.trim() ? await searchNotes(q.trim()) : null);
+  };
 
   const refresh = async () => {
     const list = await listNotes();
@@ -41,6 +77,22 @@ export default function App() {
     const list = await listTrash();
     setTrash(list);
     return list;
+  };
+
+  const applyTagFilter = async (id: string | null) => {
+    setActiveTag(id);
+    setTagNoteIds(id ? new Set(await noteIdsWithTag(id)) : null);
+  };
+
+  const refreshTags = async () => {
+    const list = await listTags();
+    setTagList(list);
+    setTagNames(await allTagNames());
+    if (activeTag && !list.some((t) => t.id === activeTag)) {
+      await applyTagFilter(null);
+    } else if (activeTag) {
+      await applyTagFilter(activeTag);
+    }
   };
 
   const flush = async () => {
@@ -72,10 +124,13 @@ export default function App() {
         plain_text: note.plain_text,
       };
       setTitle(note.title);
+      setNoteTags(await tagsForNote(note.id));
     } else {
       cur.current = null;
       setTitle("");
+      setNoteTags([]);
     }
+    setTagInput("");
     setStatus("");
     setSelected(note);
   };
@@ -98,6 +153,7 @@ export default function App() {
     await softDeleteNote(selected.id);
     const list = await refresh();
     await refreshTrash();
+    await refreshTags();
     await select(list[0] ?? null);
   };
 
@@ -122,6 +178,7 @@ export default function App() {
     setPreview(null);
     await refreshTrash();
     await refresh();
+    await refreshTags();
   };
 
   const purge = async (id: string) => {
@@ -135,14 +192,34 @@ export default function App() {
     await refreshTrash();
   };
 
+  const addTag = async () => {
+    if (!selected || !tagInput.trim()) return;
+    await addTagToNote(selected.id, tagInput);
+    setTagInput("");
+    setNoteTags(await tagsForNote(selected.id));
+    await refreshTags();
+  };
+
+  const removeTag = async (tagId: string) => {
+    if (!selected) return;
+    await removeTagFromNote(selected.id, tagId);
+    setNoteTags(await tagsForNote(selected.id));
+    await refreshTags();
+  };
+
   useEffect(() => {
     (async () => {
       await purgeExpired();
       const list = await refresh();
       await refreshTrash();
+      await refreshTags();
       if (list[0]) await select(list[0]);
     })();
   }, []);
+
+  const visibleNotes = (results ?? notes).filter(
+    (n) => !tagNoteIds || tagNoteIds.has(n.id)
+  );
 
   const tab = (v: View, label: string) => (
     <button
@@ -182,6 +259,46 @@ export default function App() {
           </div>
         )}
 
+        {view === "notes" && (
+          <div className="px-3 pb-2">
+            <input
+              className="w-full rounded border bg-white px-2 py-1 text-sm outline-none"
+              style={{ borderColor: "var(--tea)" }}
+              placeholder="Search notes"
+              value={query}
+              onChange={(e) => runSearch(e.target.value)}
+            />
+          </div>
+        )}
+
+        {view === "notes" && tagList.length > 0 && (
+          <div className="flex flex-wrap gap-1 px-3 pb-2">
+            {tagList.map((t) => (
+              <button
+                key={t.id}
+                className="flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs"
+                style={{
+                  borderColor: t.color ?? "var(--tea)",
+                  background:
+                    activeTag === t.id ? "rgba(255,255,255,0.8)" : "transparent",
+                }}
+                onClick={() => applyTagFilter(activeTag === t.id ? null : t.id)}
+              >
+                <Dot color={t.color} />
+                {t.name} <span className="opacity-60">{t.count}</span>
+              </button>
+            ))}
+            {activeTag && (
+              <button
+                className="px-2 text-xs underline"
+                onClick={() => applyTagFilter(null)}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        )}
+
         {view === "canvas" && (
           <div className="flex-1 overflow-auto p-3 text-sm opacity-80">
             <p>Double-click a card to open it.</p>
@@ -194,7 +311,10 @@ export default function App() {
 
         {view === "notes" && (
           <ul className="flex-1 overflow-auto">
-            {notes.map((n) => (
+            {visibleNotes.length === 0 && (
+              <li className="px-3 py-2 text-sm opacity-60">No notes found.</li>
+            )}
+            {visibleNotes.map((n) => (
               <li key={n.id}>
                 <button
                   className="w-full px-3 py-2 text-left"
@@ -325,6 +445,46 @@ export default function App() {
                   Delete
                 </button>
               </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {noteTags.map((t) => (
+                  <span
+                    key={t.id}
+                    className="flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs"
+                    style={{ borderColor: t.color ?? "var(--tea)" }}
+                  >
+                    <Dot color={t.color} />
+                    {t.name}
+                    <button
+                      aria-label={`Remove ${t.name}`}
+                      className="opacity-60"
+                      onClick={() => removeTag(t.id)}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+                <input
+                  list="tag-names"
+                  className="rounded border bg-white px-2 py-0.5 text-xs outline-none"
+                  style={{ borderColor: "var(--tea)" }}
+                  placeholder="Add tag, press Enter"
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addTag();
+                    }
+                  }}
+                />
+                <datalist id="tag-names">
+                  {tagNames.map((n) => (
+                    <option key={n} value={n} />
+                  ))}
+                </datalist>
+              </div>
+
               <div className="mt-4">
                 <Editor
                   key={selected.id}

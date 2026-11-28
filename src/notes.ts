@@ -48,6 +48,10 @@ export async function createNote(title = "Untitled"): Promise<Note> {
      VALUES ($1, 'note', $2, $3, $4, $5, $6)`,
     [note.id, note.title, note.content, note.plain_text, now, now]
   );
+  await db.execute(
+    "INSERT INTO nodes_fts (id, title, plain_text) VALUES ($1, $2, $3)",
+    [note.id, note.title, note.plain_text]
+  );
   return note;
 }
 
@@ -60,6 +64,11 @@ export async function updateNote(
     `UPDATE nodes SET title = $1, content = $2, plain_text = $3, updated_at = $4
      WHERE id = $5`,
     [patch.title, patch.content, patch.plain_text, Date.now(), id]
+  );
+  await db.execute("DELETE FROM nodes_fts WHERE id = $1", [id]);
+  await db.execute(
+    "INSERT INTO nodes_fts (id, title, plain_text) VALUES ($1, $2, $3)",
+    [id, patch.title, patch.plain_text]
   );
 }
 
@@ -81,6 +90,7 @@ export async function purgeNote(id: string): Promise<void> {
   await db.execute("DELETE FROM edges WHERE node_a = $1 OR node_b = $1", [id]);
   await db.execute("DELETE FROM node_tags WHERE node_id = $1", [id]);
   await db.execute("DELETE FROM positions WHERE node_id = $1", [id]);
+  await db.execute("DELETE FROM nodes_fts WHERE id = $1", [id]);
   await db.execute("DELETE FROM nodes WHERE id = $1", [id]);
 }
 
@@ -92,4 +102,27 @@ export async function purgeExpired(days = 30): Promise<void> {
     [cutoff]
   );
   for (const r of rows) await purgeNote(r.id);
+}
+
+export async function searchNotes(q: string): Promise<Note[]> {
+  const db = await getDb();
+  if ([...q].length < 3) {
+    const like = `%${q.replace(/[%_]/g, "")}%`;
+    return db.select<Note[]>(
+      `SELECT ${COLUMNS} FROM nodes
+       WHERE type = 'note' AND deleted_at IS NULL
+         AND (title LIKE $1 OR plain_text LIKE $1)
+       ORDER BY updated_at DESC LIMIT 50`,
+      [like]
+    );
+  }
+  const phrase = `"${q.replace(/"/g, '""')}"`;
+  return db.select<Note[]>(
+    `SELECT n.id, n.title, n.content, n.plain_text,
+            n.created_at, n.updated_at, n.deleted_at
+     FROM nodes_fts JOIN nodes n ON n.id = nodes_fts.id
+     WHERE nodes_fts MATCH $1 AND n.type = 'note' AND n.deleted_at IS NULL
+     ORDER BY n.updated_at DESC LIMIT 50`,
+    [phrase]
+  );
 }
