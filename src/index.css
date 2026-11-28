@@ -15,3 +15,13 @@ body {
   background: var(--moon);
   color: var(--ink);
 }
+
+.ProseMirror { outline: none; min-height: 50vh; line-height: 1.7; }
+.ProseMirror h1 { font-size: 1.6rem; font-weight: 500; margin: 1rem 0 .5rem; }
+.ProseMirror h2 { font-size: 1.3rem; font-weight: 500; margin: 1rem 0 .5rem; }
+.ProseMirror p { margin: .5rem 0; }
+.ProseMirror ul { list-style: disc; padding-left: 1.5rem; }
+.ProseMirror ol { list-style: decimal; padding-left: 1.5rem; }
+.ProseMirror blockquote { border-left: 3px solid var(--vermilion); padding-left: 1rem; color: var(--tea); }
+.ProseMirror code { background: rgba(80, 97, 109, 0.12); padding: 0 0.25rem; border-radius: 4px; }
+.ProseMirror a { color: var(--jade); text-decoration: underline; }
