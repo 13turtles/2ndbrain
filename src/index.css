@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+:root {
+  --vermilion: #FF4C00;
+  --gold: #EACD76;
+  --pale-yellow: #F0C239;
+  --jade: #5AA4AE;
+  --bamboo: #789262;
+  --tea: #9E8368;
+  --ink: #50616D;
+  --moon: #D6ECF0;
+}
+
+body {
+  background: var(--moon);
+  color: var(--ink);
+}
