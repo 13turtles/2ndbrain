@@ -71,6 +71,16 @@ export function getDb(): Promise<Database> {
          SELECT id, title, plain_text FROM nodes
          WHERE type = 'note' AND id NOT IN (SELECT id FROM nodes_fts)`
       );
+            await db.execute(
+        `CREATE TABLE IF NOT EXISTS canvases (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        )`
+      );
+      await db.execute(
+        "INSERT OR IGNORE INTO canvases (id, name, created_at) VALUES ('home', 'Home', 0)"
+      );
       return db;
     })();
   }

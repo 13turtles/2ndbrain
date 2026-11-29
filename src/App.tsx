@@ -3,6 +3,7 @@ import Canvas from "./Canvas";
 import Editor from "./Editor";
 import QuickSwitcher from "./QuickSwitcher";
 import Calendar from "./Calendar";
+import Data from "./Data";
 import { createEdge, deleteEdge, linkedNotes, type LinkedNote } from "./graph";
 import { findNoteIdByTitle, syncTextLinks } from "./links";
 import { resolveImages } from "./assets";
@@ -33,7 +34,7 @@ import {
 } from "./tags";
 
 type Draft = { id: string; title: string; content: string; plain_text: string };
-type View = "canvas" | "notes" | "calendar" | "trash";
+type View = "canvas" | "notes" | "calendar" | "trash" | "data";
 
 const Dot = ({ color }: { color: string | null }) => (
   <span
@@ -374,6 +375,7 @@ export default function App() {
             {tab("notes", "Notes")}
             {tab("calendar", "Calendar")}
             {tab("trash", "Trash")}
+            {tab("data", "Data")}
           </div>
         </div>
         <div className="px-3 pb-2">
@@ -385,7 +387,7 @@ export default function App() {
             Today's note <span className="opacity-60">⌘D</span>
           </button>
         </div>
-        {view !== "trash" && view !== "calendar" && ( 
+        {view !== "trash" && view !== "calendar" && view !== "data" && ( 
           <div className="px-3 pb-2">
             <button
               className="rounded px-3 py-1 text-sm text-white"
@@ -453,6 +455,8 @@ export default function App() {
             <p className="mt-2">Set a note's date in its header.</p>
           </div>
         )}
+
+        {view === "data" && <Data />}
 
         {view === "notes" && (
           <ul className="flex-1 overflow-auto">
