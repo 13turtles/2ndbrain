@@ -61,37 +61,34 @@ export default function Calendar({ refreshKey, onOpen, onCreate }: Props) {
   const dayNotes = byDate.get(picked) ?? [];
 
   return (
-    <div>
-      <div className="mb-4 flex items-center gap-3">
-        <h1 className="text-2xl font-medium">{monthLabel}</h1>
+    <div className="max-w-4xl">
+      <div className="mb-4 flex items-center gap-2">
+        <h1 className="mr-3 text-title font-bold">{monthLabel}</h1>
         <button
-          className="rounded border px-2 py-0.5 text-sm"
-          style={{ borderColor: "var(--tea)" }}
+          className="h-9 rounded-sm border border-border px-3.5 text-body hover:bg-side"
           onClick={() => shift(-1)}
           aria-label="Previous month"
         >
           ‹
         </button>
         <button
-          className="rounded border px-2 py-0.5 text-sm"
-          style={{ borderColor: "var(--tea)" }}
+          className="h-9 rounded-sm border border-border px-3.5 text-body hover:bg-side"
           onClick={() => shift(1)}
           aria-label="Next month"
         >
           ›
         </button>
         <button
-          className="rounded border px-2 py-0.5 text-sm"
-          style={{ borderColor: "var(--tea)" }}
+          className="h-9 rounded-sm border border-border px-3.5 text-body hover:bg-side"
           onClick={goToday}
         >
           Today
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-7 gap-2">
         {WEEK.map((w) => (
-          <div key={w} className="px-1 text-xs uppercase opacity-60">
+          <div key={w} className="px-1 text-caption uppercase tracking-[0.08em] text-muted">
             {w}
           </div>
         ))}
@@ -105,11 +102,12 @@ export default function Calendar({ refreshKey, onOpen, onCreate }: Props) {
             <button
               key={iso}
               onClick={() => setPicked(iso)}
-              className="h-20 rounded border p-1 text-left text-sm"
+              className="h-20 rounded-sm p-1.5 text-left text-[15px]"
               style={{
-                borderColor: isToday ? "var(--vermilion)" : "var(--tea)",
-                borderWidth: isToday ? 2 : 1,
-                background: isPicked ? "var(--surface)" : "var(--surface-soft)",
+                border: isToday
+                  ? "2px solid var(--accent)"
+                  : "1px solid var(--border)",
+                background: isPicked ? "var(--side)" : "var(--surface)",
               }}
             >
               <div>{day}</div>
@@ -121,12 +119,12 @@ export default function Calendar({ refreshKey, onOpen, onCreate }: Props) {
                       width: 8,
                       height: 8,
                       borderRadius: "50%",
-                      background: "var(--gold)",
+                      background: "var(--dot)",
                       display: "inline-block",
                     }}
                   />
                 ))}
-                {count > 4 && <span className="text-xs">+{count - 4}</span>}
+                {count > 4 && <span className="text-caption text-muted">+{count - 4}</span>}
               </div>
             </button>
           );
@@ -135,10 +133,9 @@ export default function Calendar({ refreshKey, onOpen, onCreate }: Props) {
 
       <div className="mt-6">
         <div className="flex items-center gap-3">
-          <h2 className="text-lg font-medium">{prettyDate(picked)}</h2>
+          <h2 className="text-lg font-semibold">{prettyDate(picked)}</h2>
           <button
-            className="rounded px-3 py-1 text-sm text-white"
-            style={{ background: "var(--vermilion)" }}
+            className="h-9 rounded-sm bg-accent-strong px-3.5 text-body text-white hover:brightness-90"
             onClick={() => onCreate(picked)}
           >
             New note on this day
@@ -146,16 +143,16 @@ export default function Calendar({ refreshKey, onOpen, onCreate }: Props) {
         </div>
         <ul className="mt-3">
           {dayNotes.length === 0 && (
-            <li className="text-sm opacity-60">No notes on this day.</li>
+            <li className="text-muted">No notes on this day.</li>
           )}
           {dayNotes.map((n) => (
             <li key={n.id}>
               <button
-                className="w-full rounded px-2 py-1 text-left hover:bg-surface"
+                className="w-full rounded-sm px-2 py-1.5 text-left hover:bg-side"
                 onClick={() => onOpen(n.id)}
               >
                 <span className="font-medium">{n.title || "Untitled"}</span>
-                <span className="ml-2 text-xs opacity-60">
+                <span className="ml-2 text-caption text-muted">
                   {n.plain_text.slice(0, 60)}
                 </span>
               </button>

@@ -55,11 +55,11 @@ const writeSaved = (id: string) => {
 
 const cardStyle = {
   background: "var(--surface)",
-  border: "1px solid var(--tea)",
+  border: "1px solid var(--border)",
   borderRadius: 8,
   width: 180,
-  color: "var(--ink)",
-  fontSize: 14,
+  color: "var(--text)",
+  fontSize: 13,
 };
 
 const toFlowEdges = (rows: LinkRow[], ids: Set<string>): Edge[] =>
@@ -69,12 +69,12 @@ const toFlowEdges = (rows: LinkRow[], ids: Set<string>): Edge[] =>
       id: e.id,
       source: e.node_a,
       target: e.node_b,
-      style: { stroke: "var(--jade)", strokeWidth: 2 },
+      style: { stroke: "var(--link)", strokeWidth: 2 },
     }));
 
-const btnStyle = { borderColor: "var(--tea)" };
-const btnClass = "rounded border px-2 py-0.5 text-sm";
-const selClass = "rounded border bg-surface px-2 py-0.5 text-sm outline-none";
+const btnClass = "h-8 rounded-sm border border-border px-2.5 text-body hover:bg-card";
+const selClass =
+  "h-8 rounded-sm border border-border bg-surface px-2 text-body outline-none focus:border-accent";
 
 export default function Canvas({ onOpen, refreshKey }: Props) {
   const [canvases, setCanvases] = useState<CanvasInfo[]>([]);
@@ -224,18 +224,16 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
       style={{
         width: "100%",
         height: "100vh",
-        background: "var(--moon)",
+        background: "var(--bg)",
         display: "flex",
         flexDirection: "column",
       }}
     >
       <div
-        className="flex flex-wrap items-center gap-2 border-b px-3 py-2"
-        style={{ borderColor: "var(--tea)", background: "var(--surface-soft)" }}
+        className="flex flex-wrap items-center gap-2 border-b border-border bg-side px-4 py-2.5"
       >
         <select
           className={selClass}
-          style={btnStyle}
           value={canvasId}
           onChange={(e) => pick(e.target.value)}
         >
@@ -251,7 +249,6 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
             <input
               autoFocus
               className={selClass}
-              style={btnStyle}
               placeholder="Canvas name"
               value={nameInput}
               onChange={(e) => setNameInput(e.target.value)}
@@ -260,12 +257,11 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
                 if (e.key === "Escape") setNaming(null);
               }}
             />
-            <button className={btnClass} style={btnStyle} onClick={submitName}>
+            <button className={btnClass} onClick={submitName}>
               Save
             </button>
             <button
               className={btnClass}
-              style={btnStyle}
               onClick={() => setNaming(null)}
             >
               Cancel
@@ -275,7 +271,6 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
           <>
             <button
               className={btnClass}
-              style={btnStyle}
               onClick={() => startNaming("new")}
             >
               New canvas
@@ -283,7 +278,6 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
             {!isHome && (
               <button
                 className={btnClass}
-                style={btnStyle}
                 onClick={() => startNaming("rename")}
               >
                 Rename
@@ -291,11 +285,7 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
             )}
             {!isHome && (
               <button
-                className={btnClass}
-                style={{
-                  borderColor: "var(--vermilion)",
-                  color: "var(--vermilion)",
-                }}
+                className={`${btnClass} !border-accent-text text-accent-text`}
                 title="Notes are kept; only this canvas layout is deleted"
                 onClick={removeCanvas}
               >
@@ -309,7 +299,6 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
           <>
             <select
               className={selClass}
-              style={btnStyle}
               value=""
               onChange={(e) => void addNote(e.target.value)}
             >
@@ -324,7 +313,6 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
             </select>
             <button
               className={btnClass}
-              style={btnStyle}
               onClick={removeSelected}
               title="Select cards first. The notes themselves are kept."
             >
@@ -351,16 +339,16 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
             onNodeDoubleClick={(_, node) => onOpen(node.id)}
             onEdgesDelete={(deleted) => deleted.forEach((e) => deleteEdge(e.id))}
             connectionMode={ConnectionMode.Loose}
-            style={{ "--xy-background-color": "var(--moon)" } as CSSProperties}
+            style={{ "--xy-background-color": "var(--bg)" } as CSSProperties}
             fitView
           >
-            <Background color="#50616D" gap={24} />
+            <Background gap={24} />
             <Controls showInteractive={false} />
           </ReactFlow>
         </div>
         {nodes.length === 0 && (
           <div
-            className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm opacity-60"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center text-body text-muted"
           >
             {isHome
               ? "No notes yet. Create one with New note."

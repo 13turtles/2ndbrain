@@ -1,19 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
-/* Legacy variable names kept as aliases of the new design tokens (D-28).
-   Screens are migrated to the new names step by step; remove these at the end. */
-:root {
-  --vermilion: var(--accent);
-  --gold: var(--dot);
-  --pale-yellow: #F0C239;
-  --jade: var(--link);
-  --bamboo: #789262;
-  --tea: var(--muted);
-  --ink: var(--text);
-  --moon: var(--bg);
-}
-
 body {
   background: var(--bg);
   color: var(--text);
@@ -32,7 +19,7 @@ body {
 .ProseMirror code { background: rgba(80, 97, 109, 0.12); padding: 0 0.25rem; border-radius: 4px; }
 .ProseMirror a { color: var(--accent-text); text-decoration: underline; }
 .ProseMirror img { max-width: 100%; height: auto; border-radius: 6px; margin: .5rem 0; }
-.ProseMirror img.ProseMirror-selectednode { outline: 2px solid var(--vermilion); }
+.ProseMirror img.ProseMirror-selectednode { outline: 2px solid var(--accent); }
 
 .ProseMirror a.link-card {
   display: flex;
@@ -40,11 +27,11 @@ body {
   gap: 2px;
   padding: 8px 12px;
   margin: 0.5rem 0;
-  border: 1px solid var(--jade);
-  border-left: 4px solid var(--vermilion);
+  border: 1px solid var(--link);
+  border-left: 4px solid var(--accent);
   border-radius: 6px;
   background: #ffffff;
-  color: var(--ink);
+  color: var(--text);
   text-decoration: none;
   cursor: default;
 }
@@ -57,7 +44,7 @@ body {
   white-space: nowrap;
 }
 .ProseMirror a.link-card.ProseMirror-selectednode {
-  outline: 2px solid var(--vermilion);
+  outline: 2px solid var(--accent);
 }
 
 /* Translucent surfaces (not part of tokens.css) */
@@ -107,4 +94,24 @@ body {
 button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* React Flow (Canvas) themed with design tokens */
+.react-flow {
+  --xy-background-pattern-color: var(--border);
+}
+.react-flow__node.selected {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.react-flow__controls-button {
+  background: var(--surface);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+.react-flow__controls-button:hover {
+  background: var(--side);
+}
+.react-flow__controls-button svg {
+  fill: currentColor;
 }

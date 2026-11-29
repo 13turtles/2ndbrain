@@ -64,14 +64,12 @@ export default function QuickSwitcher({ onClose, onOpen, onCreate }: Props) {
       onClick={onClose}
     >
       <div
-        className="w-lg overflow-hidden rounded-lg border bg-surface shadow-lg"
-        style={{ borderColor: "var(--tea)" }}
+        className="w-lg overflow-hidden rounded-lg border border-border bg-surface shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
         <input
           ref={inputRef}
-          className="w-full border-b px-4 py-3 text-base outline-none"
-          style={{ borderColor: "var(--moon)" }}
+          className="h-12 w-full border-b border-border bg-transparent px-4 text-body outline-none"
           placeholder="Jump to a note, or type a new title…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -82,14 +80,14 @@ export default function QuickSwitcher({ onClose, onOpen, onCreate }: Props) {
             <li
               key={n.id}
               className="cursor-pointer px-4 py-2"
-              style={{ background: i === idx ? "var(--moon)" : "transparent" }}
+              style={{ background: i === idx ? "var(--side)" : "transparent" }}
               onMouseEnter={() => setIdx(i)}
               onClick={() => choose(i)}
             >
-              <div className="truncate font-medium">
+              <div className="truncate font-semibold">
                 {n.title || "Untitled"}
               </div>
-              <div className="truncate text-xs opacity-70">
+              <div className="truncate text-caption text-muted">
                 {n.plain_text || "Empty note"}
               </div>
             </li>
@@ -98,8 +96,8 @@ export default function QuickSwitcher({ onClose, onOpen, onCreate }: Props) {
             <li
               className="cursor-pointer px-4 py-2"
               style={{
-                background: idx === items.length ? "var(--moon)" : "transparent",
-                color: "var(--vermilion)",
+                background: idx === items.length ? "var(--side)" : "transparent",
+                color: "var(--accent-text)",
               }}
               onMouseEnter={() => setIdx(items.length)}
               onClick={() => choose(items.length)}
@@ -108,7 +106,7 @@ export default function QuickSwitcher({ onClose, onOpen, onCreate }: Props) {
             </li>
           )}
           {total === 0 && (
-            <li className="px-4 py-3 text-sm opacity-60">No notes yet.</li>
+            <li className="px-4 py-3 text-muted">No notes yet.</li>
           )}
         </ul>
       </div>
