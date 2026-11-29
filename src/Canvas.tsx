@@ -30,6 +30,7 @@ import {
   type LinkRow,
 } from "./graph";
 import { listNotes, type Note } from "./notes";
+import { tagsByNote } from "./tags";
 
 type Props = {
   onOpen: (id: string) => void;
@@ -95,11 +96,12 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [list, notes, rows, thumbs] = await Promise.all([
+      const [list, notes, rows, thumbs, noteTags] = await Promise.all([
         listCanvases(),
         listNotes(),
         listEdges(),
         firstThumbs(),
+        tagsByNote(),
       ]);
       if (cancelled) return;
       setCanvases(list);
@@ -144,6 +146,49 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
                   />
                 )}
                 {n.title || "Untitled"}
+                {(noteTags[n.id]?.length ?? 0) > 0 && (
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: 4,
+                      marginTop: 6,
+                    }}
+                  >
+                    {noteTags[n.id].slice(0, 3).map((t) => (
+                      <span
+                        key={t.id}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                          fontSize: 11,
+                          lineHeight: "16px",
+                          padding: "0 6px",
+                          borderRadius: 99,
+                          background: "var(--side)",
+                          color: "var(--text)",
+                        }}
+                      >
+                        <i
+                          style={{
+                            width: 6,
+                            height: 6,
+                            borderRadius: "50%",
+                            background: t.color ?? "var(--muted)",
+                            display: "inline-block",
+                          }}
+                        />
+                        {t.name}
+                      </span>
+                    ))}
+                    {noteTags[n.id].length > 3 && (
+                      <span style={{ fontSize: 11, color: "var(--muted)" }}>
+                        +{noteTags[n.id].length - 3}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             ),
           },

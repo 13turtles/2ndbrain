@@ -83,3 +83,20 @@ export async function noteIdsWithTag(tagId: string): Promise<string[]> {
   );
   return rows.map((r) => r.node_id);
 }
+
+// Tags of every visible note in one query (used for chips on canvas cards).
+export async function tagsByNote(): Promise<Record<string, Tag[]>> {
+  const db = await getDb();
+  const rows = await db.select<(Tag & { node_id: string })[]>(
+    `SELECT nt.node_id, t.id, t.name, t.color
+     FROM node_tags nt
+     JOIN tags t ON t.id = nt.tag_id
+     JOIN nodes n ON n.id = nt.node_id AND n.deleted_at IS NULL
+     ORDER BY t.name COLLATE NOCASE`
+  );
+  const out: Record<string, Tag[]> = {};
+  for (const r of rows) {
+    (out[r.node_id] ??= []).push({ id: r.id, name: r.name, color: r.color });
+  }
+  return out;
+}

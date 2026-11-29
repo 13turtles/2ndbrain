@@ -38,7 +38,7 @@ export async function exportJsonTo(path: string): Promise<void> {
 /* ---------- Markdown ---------- */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type PM = { type?: string; text?: string; attrs?: Record<string, any>; marks?: { type: string }[]; content?: PM[] };
+type PM = { type?: string; text?: string; attrs?: Record<string, any>; marks?: { type: string; attrs?: Record<string, any> }[]; content?: PM[] };
 
 function wrapMarks(text: string, marks: PM["marks"] = []): string {
   let s = text;
@@ -48,6 +48,10 @@ function wrapMarks(text: string, marks: PM["marks"] = []): string {
     else if (m.type === "italic") s = `*${s}*`;
     else if (m.type === "strike") s = `~~${s}~~`;
   }
+  // Links wrap everything else: [**bold text**](https://…)
+  const link = marks.find((m) => m.type === "link");
+  const href = link?.attrs?.href;
+  if (typeof href === "string" && href) s = `[${s}](${href})`;
   return s;
 }
 
