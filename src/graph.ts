@@ -50,3 +50,19 @@ export async function deleteEdge(id: string): Promise<void> {
   const db = await getDb();
   await db.execute("DELETE FROM edges WHERE id = $1", [id]);
 }
+
+export type LinkedNote = { edge_id: string; id: string; title: string };
+
+export async function linkedNotes(noteId: string): Promise<LinkedNote[]> {
+  const db = await getDb();
+  return db.select<LinkedNote[]>(
+    `SELECT e.id AS edge_id, n.id AS id, n.title AS title
+     FROM edges e
+     JOIN nodes n
+       ON n.id = CASE WHEN e.node_a = $1 THEN e.node_b ELSE e.node_a END
+     WHERE (e.node_a = $1 OR e.node_b = $1)
+       AND n.type = 'note' AND n.deleted_at IS NULL
+     ORDER BY n.title COLLATE NOCASE`,
+    [noteId]
+  );
+}

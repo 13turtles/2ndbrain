@@ -12,6 +12,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { listNotes } from "./notes";
+import { firstThumbs } from "./assets";
 import {
   createEdge,
   deleteEdge,
@@ -47,10 +48,11 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
 
   useEffect(() => {
     (async () => {
-      const [notes, pos, rows] = await Promise.all([
+      const [notes, pos, rows, thumbs] = await Promise.all([
         listNotes(),
         loadPositions(),
         listEdges(),
+        firstThumbs(),
       ]);
       const ids = new Set(notes.map((n) => n.id));
       setNodes(
@@ -60,7 +62,28 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
             x: (i % 4) * 230,
             y: Math.floor(i / 4) * 130,
           },
-          data: { label: n.title || "Untitled" },
+          deletable: false,
+          data: {
+            label: (
+              <div>
+                {thumbs[n.id] && (
+                  <img
+                    src={thumbs[n.id]}
+                    alt=""
+                    draggable={false}
+                    style={{
+                      width: "100%",
+                      height: 80,
+                      objectFit: "cover",
+                      borderRadius: 4,
+                      marginBottom: 4,
+                    }}
+                  />
+                )}
+                {n.title || "Untitled"}
+              </div>
+            ),
+          },
           style: cardStyle,
         }))
       );
@@ -88,7 +111,6 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
         }
         onNodeDoubleClick={(_, node) => onOpen(node.id)}
         onEdgesDelete={(deleted) => deleted.forEach((e) => deleteEdge(e.id))}
-        nodesDeletable={false}
         connectionMode={ConnectionMode.Loose}
         fitView
       >

@@ -16,7 +16,7 @@ body {
   color: var(--ink);
 }
 
-.ProseMirror { outline: none; min-height: 50vh; line-height: 1.7; }
+.ProseMirror { outline: none; min-height: 30vh; line-height: 1.7; }
 .ProseMirror h1 { font-size: 1.6rem; font-weight: 500; margin: 1rem 0 .5rem; }
 .ProseMirror h2 { font-size: 1.3rem; font-weight: 500; margin: 1rem 0 .5rem; }
 .ProseMirror p { margin: .5rem 0; }
@@ -25,3 +25,5 @@ body {
 .ProseMirror blockquote { border-left: 3px solid var(--vermilion); padding-left: 1rem; color: var(--tea); }
 .ProseMirror code { background: rgba(80, 97, 109, 0.12); padding: 0 0.25rem; border-radius: 4px; }
 .ProseMirror a { color: var(--jade); text-decoration: underline; }
+.ProseMirror img { max-width: 100%; height: auto; border-radius: 6px; margin: .5rem 0; }
+.ProseMirror img.ProseMirror-selectednode { outline: 2px solid var(--vermilion); }

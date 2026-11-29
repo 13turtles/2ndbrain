@@ -1,4 +1,5 @@
 import { getDb } from "./db";
+import { removeAssetsForNote } from "./assets";
 
 export type Note = {
   id: string;
@@ -91,6 +92,7 @@ export async function purgeNote(id: string): Promise<void> {
   await db.execute("DELETE FROM node_tags WHERE node_id = $1", [id]);
   await db.execute("DELETE FROM positions WHERE node_id = $1", [id]);
   await db.execute("DELETE FROM nodes_fts WHERE id = $1", [id]);
+  await removeAssetsForNote(id);
   await db.execute("DELETE FROM nodes WHERE id = $1", [id]);
 }
 

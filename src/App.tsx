@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import Canvas from "./Canvas";
 import Editor from "./Editor";
+import QuickSwitcher from "./QuickSwitcher";
+import { createEdge, deleteEdge, linkedNotes, type LinkedNote } from "./graph";
+import { findNoteIdByTitle, syncTextLinks } from "./links";
+import { resolveImages } from "./assets";
 import {
   createNote,
   listNotes,
@@ -57,6 +61,10 @@ export default function App() {
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [tagNoteIds, setTagNoteIds] = useState<Set<string> | null>(null);
   const [tagInput, setTagInput] = useState("");
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [connections, setConnections] = useState<LinkedNote[]>([]);
+  const [unresolved, setUnresolved] = useState<string[]>([]);
+  const [linkInput, setLinkInput] = useState("");
 
   const cur = useRef<Draft | null>(null);
   const dirty = useRef(false);
@@ -77,6 +85,12 @@ export default function App() {
     const list = await listTrash();
     setTrash(list);
     return list;
+  };
+
+  const loadConnections = async (id: string, text: string) => {
+    const missing = await syncTextLinks(id, text);
+    setUnresolved(missing);
+    setConnections(await linkedNotes(id));
   };
 
   const applyTagFilter = async (id: string | null) => {
@@ -103,6 +117,7 @@ export default function App() {
     await updateNote(d.id, d);
     setStatus("Saved");
     await refresh();
+    await loadConnections(d.id, d.plain_text);
   };
 
   const queueSave = (patch: Partial<Draft>) => {
@@ -114,9 +129,12 @@ export default function App() {
     timer.current = window.setTimeout(flush, 600);
   };
 
-  const select = async (note: Note | null) => {
+    const select = async (note: Note | null) => {
     await flush();
+    let shown: Note | null = note;
     if (note) {
+      const content = note.content ? await resolveImages(note.content) : null;
+      shown = { ...note, content };
       cur.current = {
         id: note.id,
         title: note.title,
@@ -125,14 +143,18 @@ export default function App() {
       };
       setTitle(note.title);
       setNoteTags(await tagsForNote(note.id));
+      await loadConnections(note.id, note.plain_text);
     } else {
       cur.current = null;
       setTitle("");
       setNoteTags([]);
+      setConnections([]);
+      setUnresolved([]);
     }
     setTagInput("");
+    setLinkInput("");
     setStatus("");
-    setSelected(note);
+    setSelected(shown);
   };
 
   const newNote = async () => {
@@ -173,6 +195,29 @@ export default function App() {
     if (note) await select(note);
   };
 
+    const openFromSwitcher = async (note: Note) => {
+    setSwitcherOpen(false);
+    await flush();
+    await refresh();
+    setView("notes");
+    setQuery("");
+    setResults(null);
+    await applyTagFilter(null);
+    await select(note);
+  };
+
+  const createFromSwitcher = async (name: string) => {
+    setSwitcherOpen(false);
+    await flush();
+    const note = await createNote(name);
+    await refresh();
+    setView("notes");
+    setQuery("");
+    setResults(null);
+    await applyTagFilter(null);
+    await select(note);
+  };
+
   const restore = async (id: string) => {
     await restoreNote(id);
     setPreview(null);
@@ -207,6 +252,36 @@ export default function App() {
     await refreshTags();
   };
 
+  const openById = async (id: string) => {
+    const list = await refresh();
+    const note = list.find((n) => n.id === id);
+    if (note) await select(note);
+  };
+
+  const removeLink = async (edgeId: string) => {
+    if (!selected) return;
+    await deleteEdge(edgeId);
+    setConnections(await linkedNotes(selected.id));
+  };
+
+  const linkTo = async (rawTitle: string) => {
+    const t = rawTitle.trim();
+    if (!selected || !t) return;
+    await flush();
+    let id = await findNoteIdByTitle(t);
+    if (!id) {
+      const created = await createNote(t);
+      id = created.id;
+      await refresh();
+    }
+    await createEdge(selected.id, id);
+    setLinkInput("");
+    await loadConnections(
+      selected.id,
+      cur.current?.plain_text ?? selected.plain_text
+    );
+  };
+
   useEffect(() => {
     (async () => {
       await purgeExpired();
@@ -215,6 +290,17 @@ export default function App() {
       await refreshTags();
       if (list[0]) await select(list[0]);
     })();
+  }, []);
+
+  useEffect(() => {
+  const onKey = (e: KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      setSwitcherOpen((o) => !o);
+    }
+  };
+  window.addEventListener("keydown", onKey);
+  return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const visibleNotes = (results ?? notes).filter(
@@ -494,11 +580,81 @@ export default function App() {
                   }
                 />
               </div>
+
+              <div
+                className="mt-6 border-t pt-3"
+                style={{ borderColor: "var(--tea)" }}
+              >
+                <div className="mb-2 text-xs uppercase tracking-wide opacity-60">
+                  Connections
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {connections.map((c) => (
+                    <span
+                      key={c.edge_id}
+                      className="flex items-center gap-1 rounded-full border bg-white px-2 py-0.5 text-sm"
+                      style={{ borderColor: "var(--jade)" }}
+                    >
+                      <button onClick={() => openById(c.id)}>
+                        {c.title || "Untitled"}
+                      </button>
+                      <button
+                        aria-label="Remove link"
+                        className="opacity-60"
+                        onClick={() => removeLink(c.edge_id)}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  {unresolved.map((t) => (
+                    <button
+                      key={t}
+                      className="rounded-full border border-dashed px-2 py-0.5 text-sm"
+                      style={{
+                        borderColor: "var(--vermilion)",
+                        color: "var(--vermilion)",
+                      }}
+                      onClick={() => linkTo(t)}
+                    >
+                      Create “{t}”
+                    </button>
+                  ))}
+                  <input
+                    list="note-titles"
+                    className="rounded border bg-white px-2 py-0.5 text-sm outline-none"
+                    style={{ borderColor: "var(--tea)" }}
+                    placeholder="Link to a note, press Enter"
+                    value={linkInput}
+                    onChange={(e) => setLinkInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        linkTo(linkInput);
+                      }
+                    }}
+                  />
+                  <datalist id="note-titles">
+                    {notes
+                      .filter((n) => n.id !== selected.id && n.title)
+                      .map((n) => (
+                        <option key={n.id} value={n.title} />
+                      ))}
+                  </datalist>
+                </div>
+              </div>
             </>
           ) : (
             <p className="opacity-60">Select or create a note.</p>
           ))}
       </main>
+      {switcherOpen && (
+        <QuickSwitcher
+          onClose={() => setSwitcherOpen(false)}
+          onOpen={openFromSwitcher}
+          onCreate={createFromSwitcher}
+        />
+      )}
     </div>
   );
 }
