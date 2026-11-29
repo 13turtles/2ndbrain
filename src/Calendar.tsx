@@ -109,7 +109,7 @@ export default function Calendar({ refreshKey, onOpen, onCreate }: Props) {
               style={{
                 borderColor: isToday ? "var(--vermilion)" : "var(--tea)",
                 borderWidth: isToday ? 2 : 1,
-                background: isPicked ? "#ffffff" : "rgba(255,255,255,0.45)",
+                background: isPicked ? "var(--surface)" : "var(--surface-soft)",
               }}
             >
               <div>{day}</div>
@@ -151,7 +151,7 @@ export default function Calendar({ refreshKey, onOpen, onCreate }: Props) {
           {dayNotes.map((n) => (
             <li key={n.id}>
               <button
-                className="w-full rounded px-2 py-1 text-left hover:bg-white"
+                className="w-full rounded px-2 py-1 text-left hover:bg-surface"
                 onClick={() => onOpen(n.id)}
               >
                 <span className="font-medium">{n.title || "Untitled"}</span>

@@ -61,7 +61,7 @@ export default function Data() {
       return `Backup saved to ${path}`;
     });
 
-  const card = "rounded border bg-white p-4";
+  const card = "rounded border bg-surface p-4";
   const btn = "mt-3 rounded px-3 py-1 text-sm text-white disabled:opacity-50";
 
   return (
@@ -109,7 +109,7 @@ export default function Data() {
           </p>
           <button
             className={btn}
-            style={{ background: "var(--ink)" }}
+            style={{ background: "#50616D" }}
             disabled={busy}
             onClick={doJson}
           >

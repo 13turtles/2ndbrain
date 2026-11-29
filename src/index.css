@@ -53,3 +53,31 @@ body {
 .ProseMirror a.link-card.ProseMirror-selectednode {
   outline: 2px solid var(--vermilion);
 }
+
+/* Theme tokens. In dark mode --moon becomes the deep background
+   and --ink becomes the light text colour. */
+:root {
+  --surface: #ffffff;
+  --surface-soft: rgba(255, 255, 255, 0.5);
+  --surface-sel: rgba(255, 255, 255, 0.6);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --moon: #1a2027;
+  --ink: #d6ecf0;
+  --surface: #242d37;
+  --surface-soft: rgba(255, 255, 255, 0.04);
+  --surface-sel: rgba(255, 255, 255, 0.1);
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+}
+
+.ProseMirror a.link-card {
+  background: var(--surface);
+}
+.ProseMirror code {
+  background: rgba(128, 150, 165, 0.22);
+}

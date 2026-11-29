@@ -68,6 +68,17 @@ export default function App() {
   const [tagInput, setTagInput] = useState("");
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [calendarKey, setCalendarKey] = useState(0);
+    const [dark, setDark] = useState<boolean>(() => {
+    let isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    try {
+      const saved = localStorage.getItem("2ndbrain.theme");
+      if (saved) isDark = saved === "dark";
+    } catch {
+      /* ignore */
+    }
+    document.documentElement.dataset.theme = isDark ? "dark" : "light";
+    return isDark;
+  });
   const [connections, setConnections] = useState<LinkedNote[]>([]);
   const [unresolved, setUnresolved] = useState<string[]>([]);
   const [linkInput, setLinkInput] = useState("");
@@ -346,6 +357,15 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    try {
+      localStorage.setItem("2ndbrain.theme", dark ? "dark" : "light");
+    } catch {
+      /* ignore */
+    }
+  }, [dark]);
+
   const visibleNotes = (results ?? notes).filter(
     (n) => !tagNoteIds || tagNoteIds.has(n.id)
   );
@@ -402,7 +422,7 @@ export default function App() {
         {view === "notes" && (
           <div className="px-3 pb-2">
             <input
-              className="w-full rounded border bg-white px-2 py-1 text-sm outline-none"
+              className="w-full rounded border bg-surface px-2 py-1 text-sm outline-none"
               style={{ borderColor: "var(--tea)" }}
               placeholder="Search notes"
               value={query}
@@ -420,7 +440,7 @@ export default function App() {
                 style={{
                   borderColor: t.color ?? "var(--tea)",
                   background:
-                    activeTag === t.id ? "rgba(255,255,255,0.8)" : "transparent",
+                    activeTag === t.id ? "var(--surface)" : "transparent",
                 }}
                 onClick={() => applyTagFilter(activeTag === t.id ? null : t.id)}
               >
@@ -470,7 +490,7 @@ export default function App() {
                   style={{
                     background:
                       selected?.id === n.id
-                        ? "rgba(255,255,255,0.6)"
+                        ? "var(--surface-sel)"
                         : "transparent",
                   }}
                   onClick={() => select(n)}
@@ -499,7 +519,7 @@ export default function App() {
                 style={{
                   background:
                     preview?.id === n.id
-                      ? "rgba(255,255,255,0.6)"
+                      ? "var(--surface-sel)"
                       : "transparent",
                 }}
                 onClick={() => setPreview(n)}
@@ -541,6 +561,18 @@ export default function App() {
             ))}
           </ul>
         )}
+        <div
+          className="border-t p-3"
+          style={{ borderColor: "var(--tea)" }}
+        >
+          <button
+            className="rounded border px-3 py-1 text-sm"
+            style={{ borderColor: "var(--tea)" }}
+            onClick={() => setDark((d) => !d)}
+          >
+            {dark ? "Light mode" : "Dark mode"}
+          </button>
+        </div>
       </aside>
 
       <main
@@ -548,11 +580,15 @@ export default function App() {
           view === "canvas" ? "min-w-0 flex-1" : "flex-1 overflow-auto p-6"
         }
         style={{
-          background: view === "canvas" ? undefined : "rgba(255,255,255,0.5)",
+          background: view === "canvas" ? undefined : "var(--surface-soft)",
         }}
       >
         {view === "canvas" && (
-          <Canvas onOpen={openFromCanvas} refreshKey={canvasKey} />
+          <Canvas
+            onOpen={openFromCanvas}
+            refreshKey={canvasKey}
+            dark={dark}
+          />
         )}
 
         {view === "calendar" && (
@@ -596,7 +632,7 @@ export default function App() {
                 <span className="text-xs opacity-60">{status}</span>
                 <input
                   type="date"
-                  className="rounded border bg-white px-2 py-0.5 text-xs outline-none"
+                  className="rounded border bg-surface px-2 py-0.5 text-xs outline-none"
                   style={{ borderColor: "var(--tea)" }}
                   title="Note date"
                   value={selected.date_start ?? ""}
@@ -631,7 +667,7 @@ export default function App() {
                 ))}
                 <input
                   list="tag-names"
-                  className="rounded border bg-white px-2 py-0.5 text-xs outline-none"
+                  className="rounded border bg-surface px-2 py-0.5 text-xs outline-none"
                   style={{ borderColor: "var(--tea)" }}
                   placeholder="Add tag, press Enter"
                   value={tagInput}
@@ -671,7 +707,7 @@ export default function App() {
                   {connections.map((c) => (
                     <span
                       key={c.edge_id}
-                      className="flex items-center gap-1 rounded-full border bg-white px-2 py-0.5 text-sm"
+                      className="flex items-center gap-1 rounded-full border bg-surface px-2 py-0.5 text-sm"
                       style={{ borderColor: "var(--jade)" }}
                     >
                       <button onClick={() => openById(c.id)}>
@@ -701,7 +737,7 @@ export default function App() {
                   ))}
                   <input
                     list="note-titles"
-                    className="rounded border bg-white px-2 py-0.5 text-sm outline-none"
+                    className="rounded border bg-surface px-2 py-0.5 text-sm outline-none"
                     style={{ borderColor: "var(--tea)" }}
                     placeholder="Link to a note, press Enter"
                     value={linkInput}

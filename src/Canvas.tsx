@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   Background,
   ConnectionMode,
@@ -31,7 +31,11 @@ import {
 } from "./graph";
 import { listNotes, type Note } from "./notes";
 
-type Props = { onOpen: (id: string) => void; refreshKey: number };
+type Props = {
+  onOpen: (id: string) => void;
+  refreshKey: number;
+  dark: boolean;
+};
 
 const KEY = "2ndbrain.canvas";
 const readSaved = (): string => {
@@ -50,7 +54,7 @@ const writeSaved = (id: string) => {
 };
 
 const cardStyle = {
-  background: "#ffffff",
+  background: "var(--surface)",
   border: "1px solid var(--tea)",
   borderRadius: 8,
   width: 180,
@@ -70,9 +74,9 @@ const toFlowEdges = (rows: LinkRow[], ids: Set<string>): Edge[] =>
 
 const btnStyle = { borderColor: "var(--tea)" };
 const btnClass = "rounded border px-2 py-0.5 text-sm";
-const selClass = "rounded border bg-white px-2 py-0.5 text-sm outline-none";
+const selClass = "rounded border bg-surface px-2 py-0.5 text-sm outline-none";
 
-export default function Canvas({ onOpen, refreshKey }: Props) {
+export default function Canvas({ onOpen, refreshKey, dark }: Props) {
   const [canvases, setCanvases] = useState<CanvasInfo[]>([]);
   const [canvasId, setCanvasId] = useState<string>(readSaved);
   const [allNotes, setAllNotes] = useState<Note[]>([]);
@@ -227,7 +231,7 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
     >
       <div
         className="flex flex-wrap items-center gap-2 border-b px-3 py-2"
-        style={{ borderColor: "var(--tea)", background: "rgba(255,255,255,0.5)" }}
+        style={{ borderColor: "var(--tea)", background: "var(--surface-soft)" }}
       >
         <select
           className={selClass}
@@ -347,6 +351,8 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
             onNodeDoubleClick={(_, node) => onOpen(node.id)}
             onEdgesDelete={(deleted) => deleted.forEach((e) => deleteEdge(e.id))}
             connectionMode={ConnectionMode.Loose}
+            colorMode={dark ? "dark" : "light"}
+            style={{ "--xy-background-color": "var(--moon)" } as CSSProperties}
             fitView
           >
             <Background color="#50616D" gap={24} />

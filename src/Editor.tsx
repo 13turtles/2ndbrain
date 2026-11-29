@@ -121,7 +121,7 @@ export default function Editor({ note, onChange }: Props) {
           Add image
         </button>
         <input
-          className="w-56 rounded border bg-white px-2 py-0.5 text-xs outline-none"
+          className="w-56 rounded border bg-surface px-2 py-0.5 text-xs outline-none"
           style={{ borderColor: "var(--tea)" }}
           placeholder="Add link: paste address, Enter"
           value={linkInput}

@@ -64,7 +64,7 @@ export default function QuickSwitcher({ onClose, onOpen, onCreate }: Props) {
       onClick={onClose}
     >
       <div
-        className="w-128 overflow-hidden rounded-lg border bg-white shadow-lg"
+        className="w-128 overflow-hidden rounded-lg border bg-surface shadow-lg"
         style={{ borderColor: "var(--tea)" }}
         onClick={(e) => e.stopPropagation()}
       >
