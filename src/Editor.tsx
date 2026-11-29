@@ -114,15 +114,13 @@ export default function Editor({ note, onChange }: Props) {
     >
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <button
-          className="rounded border px-2 py-0.5 text-xs"
-          style={{ borderColor: "var(--tea)" }}
+          className="h-7 rounded-sm border border-border px-2 text-caption"
           onClick={() => fileInput.current?.click()}
         >
           Add image
         </button>
         <input
-          className="w-56 rounded border bg-surface px-2 py-0.5 text-xs outline-none"
-          style={{ borderColor: "var(--tea)" }}
+          className="h-7 w-56 rounded-sm border border-border bg-surface px-2 text-caption outline-none focus:border-accent"
           placeholder="Add link: paste address, Enter"
           value={linkInput}
           onChange={(e) => setLinkInput(e.target.value)}
@@ -133,7 +131,7 @@ export default function Editor({ note, onChange }: Props) {
             }
           }}
         />
-        <span className="text-xs opacity-60">⌘-click a card to open it</span>
+        <span className="text-caption text-muted">⌘-click a card to open it</span>
         <input
           ref={fileInput}
           type="file"

@@ -34,7 +34,7 @@ import {
 } from "./tags";
 
 type Draft = { id: string; title: string; content: string; plain_text: string };
-type View = "canvas" | "notes" | "calendar" | "trash" | "data";
+type View = "canvas" | "notes" | "calendar" | "trash" | "data" | "settings";
 
 const Dot = ({ color }: { color: string | null }) => (
   <span
@@ -43,7 +43,7 @@ const Dot = ({ color }: { color: string | null }) => (
       width: 8,
       height: 8,
       borderRadius: "50%",
-      background: color ?? "var(--tea)",
+      background: color ?? "var(--muted)",
     }}
   />
 );
@@ -68,17 +68,23 @@ export default function App() {
   const [tagInput, setTagInput] = useState("");
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [calendarKey, setCalendarKey] = useState(0);
-    const [dark, setDark] = useState<boolean>(() => {
-    let isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const [themePref, setThemePref] = useState<"auto" | "light" | "dark">(() => {
+    let pref: "auto" | "light" | "dark" = "auto";
     try {
       const saved = localStorage.getItem("2ndbrain.theme");
-      if (saved) isDark = saved === "dark";
+      if (saved === "light" || saved === "dark" || saved === "auto") pref = saved;
     } catch {
       /* ignore */
     }
-    document.documentElement.dataset.theme = isDark ? "dark" : "light";
-    return isDark;
+    const sys = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme =
+      pref === "dark" || (pref === "auto" && sys) ? "dark" : "light";
+    return pref;
   });
+  const [systemDark, setSystemDark] = useState(
+    () => window.matchMedia("(prefers-color-scheme: dark)").matches
+  );
+  const dark = themePref === "auto" ? systemDark : themePref === "dark";
   const [connections, setConnections] = useState<LinkedNote[]>([]);
   const [unresolved, setUnresolved] = useState<string[]>([]);
   const [linkInput, setLinkInput] = useState("");
@@ -196,8 +202,11 @@ export default function App() {
     await select(list[0] ?? null);
   };
 
+  const lastMainView = useRef<View>("notes");
+
   const switchView = async (v: View) => {
     await flush();
+    if (v !== "settings" && v !== "trash" && v !== "data") lastMainView.current = v;
     setView(v);
     setConfirmId(null);
     setPreview(null);
@@ -358,13 +367,20 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     try {
-      localStorage.setItem("2ndbrain.theme", dark ? "dark" : "light");
+      localStorage.setItem("2ndbrain.theme", themePref);
     } catch {
       /* ignore */
     }
-  }, [dark]);
+  }, [dark, themePref]);
 
   const visibleNotes = (results ?? notes).filter(
     (n) => !tagNoteIds || tagNoteIds.has(n.id)
@@ -372,10 +388,12 @@ export default function App() {
 
   const tab = (v: View, label: string) => (
     <button
-      className="px-2 pb-1 font-medium"
+      className={`px-1 py-1.5 text-tab ${
+        view === v ? "font-semibold" : "text-muted"
+      }`}
       style={{
         borderBottom:
-          view === v ? "2px solid var(--vermilion)" : "2px solid transparent",
+          view === v ? "2px solid var(--accent)" : "2px solid transparent",
       }}
       onClick={() => switchView(v)}
     >
@@ -383,47 +401,58 @@ export default function App() {
     </button>
   );
 
+  const inSettings =
+    view === "settings" || view === "trash" || view === "data";
+  const btn = "h-9 rounded-sm px-3.5 text-body";
+  const btnPrimary = `${btn} bg-accent-strong text-white hover:brightness-90`;
+  const btnAccent = `${btn} border border-accent-text text-accent-text`;
+  const btnNeutral = `${btn} border border-border`;
+  const btnSmall = "h-7 rounded-sm border px-2 text-caption";
+  const field =
+    "h-9 rounded-sm border border-border bg-surface px-3 text-body outline-none focus:border-accent";
+
   return (
-    <div className="flex h-screen">
-      <aside
-        className="flex w-72 flex-col border-r"
-        style={{ borderColor: "var(--tea)" }}
-      >
-        <div className="flex items-center justify-between p-3">
-          <div className="flex flex-wrap gap-x-2 gap-y-1">
-            {tab("canvas", "Canvas")}
-            {tab("notes", "Notes")}
-            {tab("calendar", "Calendar")}
-            {tab("trash", "Trash")}
-            {tab("data", "Data")}
-          </div>
-        </div>
-        <div className="px-3 pb-2">
-          <button
-            className="rounded border px-3 py-1 text-sm"
-            style={{ borderColor: "var(--vermilion)", color: "var(--vermilion)" }}
-            onClick={openToday}
-          >
-            Today's note <span className="opacity-60">⌘D</span>
-          </button>
-        </div>
-        {view !== "trash" && view !== "calendar" && view !== "data" && ( 
-          <div className="px-3 pb-2">
+    <div className="flex h-screen bg-bg text-text">
+      <aside className="flex w-70 flex-col border-r border-border bg-side">
+        {inSettings ? (
+          <div className="px-5 py-4">
             <button
-              className="rounded px-3 py-1 text-sm text-white"
-              style={{ background: "var(--vermilion)" }}
-              onClick={newNote}
+              className="mb-3 text-caption capitalize text-muted hover:underline"
+              onClick={() => switchView(lastMainView.current)}
             >
-              New note
+              ← Back to {lastMainView.current}
             </button>
+            <div className="mb-2 text-title font-bold">Settings</div>
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              {tab("settings", "Appearance")}
+              {tab("trash", "Trash")}
+              {tab("data", "Data")}
+            </div>
           </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 px-5 py-4">
+              {tab("canvas", "Canvas")}
+              {tab("notes", "Notes")}
+              {tab("calendar", "Calendar")}
+            </div>
+            <div className="flex flex-col items-start gap-2.5 px-5 pb-3">
+              <button className={btnAccent} onClick={openToday}>
+                Today's note <span className="text-muted">⌘D</span>
+              </button>
+              {view !== "calendar" && (
+                <button className={btnPrimary} onClick={newNote}>
+                  New note
+                </button>
+              )}
+            </div>
+          </>
         )}
 
         {view === "notes" && (
-          <div className="px-3 pb-2">
+          <div className="px-5 pb-3">
             <input
-              className="w-full rounded border bg-surface px-2 py-1 text-sm outline-none"
-              style={{ borderColor: "var(--tea)" }}
+              className={`${field} w-full`}
               placeholder="Search notes"
               value={query}
               onChange={(e) => runSearch(e.target.value)}
@@ -432,25 +461,25 @@ export default function App() {
         )}
 
         {view === "notes" && tagList.length > 0 && (
-          <div className="flex flex-wrap gap-1 px-3 pb-2">
+          <div className="flex flex-wrap gap-1.5 px-5 pb-3">
             {tagList.map((t) => (
               <button
                 key={t.id}
-                className="flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs"
+                className="flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-caption"
                 style={{
-                  borderColor: t.color ?? "var(--tea)",
+                  borderColor: t.color ?? "var(--muted)",
                   background:
                     activeTag === t.id ? "var(--surface)" : "transparent",
                 }}
                 onClick={() => applyTagFilter(activeTag === t.id ? null : t.id)}
               >
                 <Dot color={t.color} />
-                {t.name} <span className="opacity-60">{t.count}</span>
+                {t.name} <span className="text-muted">{t.count}</span>
               </button>
             ))}
             {activeTag && (
               <button
-                className="px-2 text-xs underline"
+                className="px-2 text-caption underline"
                 onClick={() => applyTagFilter(null)}
               >
                 Clear
@@ -460,7 +489,7 @@ export default function App() {
         )}
 
         {view === "canvas" && (
-          <div className="flex-1 overflow-auto p-3 text-sm opacity-80">
+          <div className="flex-1 overflow-auto px-5 py-3 text-body text-muted">
             <p>Double-click a card to open it.</p>
             <p className="mt-2">
               Drag from the dot on a card's edge to another card to link them.
@@ -470,35 +499,37 @@ export default function App() {
         )}
 
         {view === "calendar" && (
-          <div className="flex-1 overflow-auto p-3 text-sm opacity-80">
+          <div className="flex-1 overflow-auto px-5 py-3 text-body text-muted">
             <p>Click a day to see its notes.</p>
             <p className="mt-2">Set a note's date in its header.</p>
           </div>
         )}
 
-        {view === "data" && <Data />}
-
         {view === "notes" && (
           <ul className="flex-1 overflow-auto">
             {visibleNotes.length === 0 && (
-              <li className="px-3 py-2 text-sm opacity-60">No notes found.</li>
+              <li className="px-5 py-2 text-body text-muted">No notes found.</li>
             )}
             {visibleNotes.map((n) => (
-              <li key={n.id}>
+              <li key={n.id} className="border-b border-border">
                 <button
-                  className="w-full px-3 py-2 text-left"
+                  className="w-full py-2.5 pl-4.25 pr-5 text-left"
                   style={{
                     background:
                       selected?.id === n.id
                         ? "var(--surface-sel)"
                         : "transparent",
+                    borderLeft:
+                      selected?.id === n.id
+                        ? "3px solid var(--accent)"
+                        : "3px solid transparent",
                   }}
                   onClick={() => select(n)}
                 >
-                  <div className="truncate font-medium">
+                  <div className="truncate font-semibold">
                     {n.title || "Untitled"}
                   </div>
-                  <div className="truncate text-xs opacity-70">
+                  <div className="truncate text-[13px] text-muted">
                     {n.plain_text || "Empty note"}
                   </div>
                 </button>
@@ -510,12 +541,12 @@ export default function App() {
         {view === "trash" && (
           <ul className="flex-1 overflow-auto">
             {trash.length === 0 && (
-              <li className="px-3 py-2 text-sm opacity-60">Trash is empty.</li>
+              <li className="px-5 py-2 text-body text-muted">Trash is empty.</li>
             )}
             {trash.map((n) => (
               <li
                 key={n.id}
-                className="cursor-pointer px-3 py-2"
+                className="cursor-pointer border-b border-border px-5 py-2.5"
                 style={{
                   background:
                     preview?.id === n.id
@@ -524,16 +555,15 @@ export default function App() {
                 }}
                 onClick={() => setPreview(n)}
               >
-                <div className="truncate font-medium">
+                <div className="truncate font-semibold">
                   {n.title || "Untitled"}
                 </div>
-                <div className="text-xs opacity-70">
+                <div className="text-caption text-muted">
                   Deleted {new Date(n.deleted_at ?? 0).toLocaleDateString()}
                 </div>
-                <div className="mt-1 flex gap-2 text-xs">
+                <div className="mt-1.5 flex gap-2">
                   <button
-                    className="rounded border px-2 py-0.5"
-                    style={{ borderColor: "var(--jade)", color: "var(--jade)" }}
+                    className={`${btnSmall} border-border`}
                     onClick={(e) => {
                       e.stopPropagation();
                       restore(n.id);
@@ -542,11 +572,7 @@ export default function App() {
                     Restore
                   </button>
                   <button
-                    className="rounded border px-2 py-0.5"
-                    style={{
-                      borderColor: "var(--vermilion)",
-                      color: "var(--vermilion)",
-                    }}
+                    className={`${btnSmall} border-accent-text text-accent-text`}
                     onClick={(e) => {
                       e.stopPropagation();
                       purge(n.id);
@@ -561,27 +587,19 @@ export default function App() {
             ))}
           </ul>
         )}
-        <div
-          className="border-t p-3"
-          style={{ borderColor: "var(--tea)" }}
-        >
-          <button
-            className="rounded border px-3 py-1 text-sm"
-            style={{ borderColor: "var(--tea)" }}
-            onClick={() => setDark((d) => !d)}
-          >
-            {dark ? "Light mode" : "Dark mode"}
-          </button>
-        </div>
+        {!inSettings && (
+          <div className="border-t border-border px-5 py-3.5">
+            <button className={btnNeutral} onClick={() => switchView("settings")}>
+              Settings
+            </button>
+          </div>
+        )}
       </aside>
 
       <main
         className={
-          view === "canvas" ? "min-w-0 flex-1" : "flex-1 overflow-auto p-6"
+          view === "canvas" ? "min-w-0 flex-1" : "flex-1 overflow-auto bg-bg px-14 py-10"
         }
-        style={{
-          background: view === "canvas" ? undefined : "var(--surface-soft)",
-        }}
       >
         {view === "canvas" && (
           <Canvas
@@ -599,18 +617,42 @@ export default function App() {
           />
         )}
 
+        {view === "data" && <Data />}
+
+        {view === "settings" && (
+          <div className="max-w-xl">
+            <h1 className="text-title font-bold">Appearance</h1>
+            <p className="mt-2 text-muted">
+              Auto follows your Mac's light or dark setting.
+            </p>
+            <div className="mt-5 inline-flex gap-2">
+              {(["auto", "light", "dark"] as const).map((m) => (
+                <button
+                  key={m}
+                  className={
+                    themePref === m ? btnPrimary : btnNeutral
+                  }
+                  onClick={() => setThemePref(m)}
+                >
+                  {m === "auto" ? "Auto" : m === "light" ? "Light" : "Dark"}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {view === "trash" &&
           (preview ? (
-            <>
-              <h1 className="text-2xl font-medium">
+            <div className="max-w-3xl">
+              <h1 className="text-title font-bold">
                 {preview.title || "Untitled"}
               </h1>
-              <p className="mt-4 whitespace-pre-wrap">
+              <p className="mt-4 whitespace-pre-wrap leading-[1.7]">
                 {preview.plain_text || "Empty note"}
               </p>
-            </>
+            </div>
           ) : (
-            <p className="opacity-60">
+            <p className="text-muted">
               Select a note to preview it. Notes in the trash are deleted
               permanently after 30 days.
             </p>
@@ -618,10 +660,10 @@ export default function App() {
 
         {view === "notes" &&
           (selected ? (
-            <>
+            <div className="max-w-3xl">
               <div className="flex items-center gap-3">
                 <input
-                  className="w-full bg-transparent text-2xl font-medium outline-none"
+                  className="w-full bg-transparent text-title font-bold outline-none"
                   placeholder="Untitled"
                   value={title}
                   onChange={(e) => {
@@ -629,36 +671,20 @@ export default function App() {
                     queueSave({ title: e.target.value });
                   }}
                 />
-                <span className="text-xs opacity-60">{status}</span>
-                <input
-                  type="date"
-                  className="rounded border bg-surface px-2 py-0.5 text-xs outline-none"
-                  style={{ borderColor: "var(--tea)" }}
-                  title="Note date"
-                  value={selected.date_start ?? ""}
-                  onChange={(e) => changeDate(e.target.value)}
-                />
-                <button
-                  className="rounded border px-2 py-1 text-sm"
-                  style={{ borderColor: "var(--tea)" }}
-                  onClick={removeNote}
-                >
-                  Delete
-                </button>
+                <span className="text-caption text-muted">{status}</span>
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {noteTags.map((t) => (
                   <span
                     key={t.id}
-                    className="flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs"
-                    style={{ borderColor: t.color ?? "var(--tea)" }}
+                    className="flex items-center gap-1 rounded-full bg-side px-2.5 py-0.5 text-caption"
                   >
                     <Dot color={t.color} />
                     {t.name}
                     <button
                       aria-label={`Remove ${t.name}`}
-                      className="opacity-60"
+                      className="text-muted"
                       onClick={() => removeTag(t.id)}
                     >
                       ×
@@ -667,8 +693,7 @@ export default function App() {
                 ))}
                 <input
                   list="tag-names"
-                  className="rounded border bg-surface px-2 py-0.5 text-xs outline-none"
-                  style={{ borderColor: "var(--tea)" }}
+                  className={`${field} w-44`}
                   placeholder="Add tag, press Enter"
                   value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
@@ -684,9 +709,19 @@ export default function App() {
                     <option key={n} value={n} />
                   ))}
                 </datalist>
+                <input
+                  type="date"
+                  className={field}
+                  title="Note date"
+                  value={selected.date_start ?? ""}
+                  onChange={(e) => changeDate(e.target.value)}
+                />
+                <button className={`${btnNeutral} ml-auto`} onClick={removeNote}>
+                  Delete
+                </button>
               </div>
 
-              <div className="mt-4">
+              <div className="mt-5">
                 <Editor
                   key={selected.id}
                   note={selected}
@@ -696,26 +731,22 @@ export default function App() {
                 />
               </div>
 
-              <div
-                className="mt-6 border-t pt-3"
-                style={{ borderColor: "var(--tea)" }}
-              >
-                <div className="mb-2 text-xs uppercase tracking-wide opacity-60">
+              <div className="mt-8 rounded-lg bg-surface p-4">
+                <div className="mb-2 text-caption uppercase tracking-[0.08em] text-muted">
                   Connections
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {connections.map((c) => (
                     <span
                       key={c.edge_id}
-                      className="flex items-center gap-1 rounded-full border bg-surface px-2 py-0.5 text-sm"
-                      style={{ borderColor: "var(--jade)" }}
+                      className="flex items-center gap-1 rounded-full border border-link bg-card px-2.5 py-0.5 text-body"
                     >
                       <button onClick={() => openById(c.id)}>
                         {c.title || "Untitled"}
                       </button>
                       <button
                         aria-label="Remove link"
-                        className="opacity-60"
+                        className="text-muted"
                         onClick={() => removeLink(c.edge_id)}
                       >
                         ×
@@ -725,11 +756,7 @@ export default function App() {
                   {unresolved.map((t) => (
                     <button
                       key={t}
-                      className="rounded-full border border-dashed px-2 py-0.5 text-sm"
-                      style={{
-                        borderColor: "var(--vermilion)",
-                        color: "var(--vermilion)",
-                      }}
+                      className="rounded-full border border-dashed border-accent-text px-2.5 py-0.5 text-body text-accent-text"
                       onClick={() => linkTo(t)}
                     >
                       Create “{t}”
@@ -737,8 +764,7 @@ export default function App() {
                   ))}
                   <input
                     list="note-titles"
-                    className="rounded border bg-surface px-2 py-0.5 text-sm outline-none"
-                    style={{ borderColor: "var(--tea)" }}
+                    className={`${field} w-56`}
                     placeholder="Link to a note, press Enter"
                     value={linkInput}
                     onChange={(e) => setLinkInput(e.target.value)}
@@ -758,9 +784,9 @@ export default function App() {
                   </datalist>
                 </div>
               </div>
-            </>
+            </div>
           ) : (
-            <p className="opacity-60">Select or create a note.</p>
+            <p className="text-muted">Select or create a note.</p>
           ))}
       </main>
       {switcherOpen && (

@@ -61,25 +61,26 @@ export default function Data() {
       return `Backup saved to ${path}`;
     });
 
-  const card = "rounded border bg-surface p-4";
-  const btn = "mt-3 rounded px-3 py-1 text-sm text-white disabled:opacity-50";
+  const card = "rounded-lg border border-border bg-surface p-4";
+  const btn = "mt-3 h-9 rounded-sm px-3.5 text-body disabled:opacity-45";
+  const btnPrimary = `${btn} bg-accent-strong text-white hover:brightness-90`;
+  const btnNeutral = `${btn} border border-border hover:bg-side`;
 
   return (
     <div className="max-w-xl">
-      <h1 className="text-2xl font-medium">Data</h1>
-      <p className="mt-2 text-sm opacity-70">
+      <h1 className="text-title font-bold">Data</h1>
+      <p className="mt-2 text-muted">
         Everything is stored on this Mac in: {dataDir || "…"}
       </p>
 
       <div className="mt-5 flex flex-col gap-4">
-        <div className={card} style={{ borderColor: "var(--tea)" }}>
-          <div className="font-medium">Backup (zip)</div>
-          <p className="text-sm opacity-70">
+        <div className={card}>
+          <div className="font-semibold">Backup (zip)</div>
+          <p className="mt-1 text-body text-muted">
             One file with the database and all images. Best for safekeeping.
           </p>
           <button
-            className={btn}
-            style={{ background: "var(--vermilion)" }}
+            className={btnPrimary}
             disabled={busy}
             onClick={doBackup}
           >
@@ -87,14 +88,13 @@ export default function Data() {
           </button>
         </div>
 
-        <div className={card} style={{ borderColor: "var(--tea)" }}>
-          <div className="font-medium">Export as Markdown</div>
-          <p className="text-sm opacity-70">
+        <div className={card}>
+          <div className="font-semibold">Export as Markdown</div>
+          <p className="mt-1 text-body text-muted">
             One .md file per note, plus an images folder. Links become [[links]].
           </p>
           <button
-            className={btn}
-            style={{ background: "var(--jade)" }}
+            className={btnNeutral}
             disabled={busy}
             onClick={doMarkdown}
           >
@@ -102,14 +102,13 @@ export default function Data() {
           </button>
         </div>
 
-        <div className={card} style={{ borderColor: "var(--tea)" }}>
-          <div className="font-medium">Export as JSON</div>
-          <p className="text-sm opacity-70">
+        <div className={card}>
+          <div className="font-semibold">Export as JSON</div>
+          <p className="mt-1 text-body text-muted">
             All tables in one readable file, including trashed notes.
           </p>
           <button
-            className={btn}
-            style={{ background: "#50616D" }}
+            className={btnNeutral}
             disabled={busy}
             onClick={doJson}
           >
@@ -118,12 +117,9 @@ export default function Data() {
         </div>
       </div>
 
-      {busy && <p className="mt-4 text-sm">Working…</p>}
+      {busy && <p className="mt-4 text-muted">Working…</p>}
       {msg && (
-        <p
-          className="mt-4 text-sm"
-          style={{ color: msg.ok ? "var(--ink)" : "var(--vermilion)" }}
-        >
+        <p className={`mt-4 ${msg.ok ? "text-text" : "text-accent-text"}`}>
           {msg.text}
         </p>
       )}
