@@ -1,0 +1,53 @@
+# Dependabot keeps dependencies current with small, weekly pull requests.
+# Docs: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+version: 2
+
+updates:
+  # ---- JavaScript / TypeScript (package.json) ----
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+    groups:
+      # Related packages are updated together in one pull request.
+      tiptap:
+        patterns: ["@tiptap/*"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      tooling:
+        dependency-type: "development"
+    ignore:
+      # The JavaScript Tauri packages must keep the same major.minor version as the
+      # Rust crates in src-tauri/Cargo.lock, or `tauri build` fails with a version
+      # mismatch. Only patch updates are automatic; bump minors by hand, together.
+      - dependency-name: "@tauri-apps/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # TypeScript 7 is a large change; upgrade deliberately, not automatically.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+
+  # ---- Rust (src-tauri/Cargo.toml) ----
+  - package-ecosystem: "cargo"
+    directory: "/src-tauri"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+    groups:
+      rust-patch-and-minor:
+        update-types: ["patch", "minor"]
+        exclude-patterns: ["tauri", "tauri-*"]
+    ignore:
+      # Same reason as above: Tauri crates move in step with the @tauri-apps/* packages.
+      - dependency-name: "tauri"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "tauri-build"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "tauri-plugin-*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

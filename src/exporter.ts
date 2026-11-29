@@ -55,7 +55,7 @@ function wrapMarks(text: string, marks: PM["marks"] = []): string {
   return s;
 }
 
-function toMarkdown(doc: PM, imgFile: (assetId: unknown) => string | null): string {
+export function toMarkdown(doc: PM, imgFile: (assetId: unknown) => string | null): string {
   const imageMd = (n: PM) => {
     const f = imgFile(n.attrs?.assetId);
     return f ? `![](${f})` : "";

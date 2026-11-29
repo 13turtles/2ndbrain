@@ -8,7 +8,7 @@ A light, local-first notes app for the Mac. Notes live as a **network of linked 
 
 No account, no cloud, no tracking. Your notes never leave your computer.
 
-> **Status:** early, but usable day to day. Built and tested on an Intel Mac running macOS. Apple Silicon should work with the same steps, but has not been tested yet.
+> **Status:** early, but usable day to day. Built and tested on an Intel Mac running macOS 15. Building from source on Apple silicon should work with the same steps, but has not been tested yet.
 
 ## A look at it
 
@@ -74,9 +74,16 @@ No account, no cloud, no tracking. Your notes never leave your computer.
 
 ## Install
 
-2ndBrain is not signed with an Apple Developer ID yet, so macOS warns the first time you open a downloaded copy. To open it anyway: **right-click the app, choose Open, then confirm.**
+1. Download the latest `.zip` from the [Releases page](https://github.com/13turtles/2ndbrain/releases), unzip it, and drag **2ndBrain.app** into your Applications folder.
+2. The released build is made for **Intel Macs**. Macs with Apple silicon can run it through Rosetta 2, Apple's built-in translation layer (macOS offers to install it the first time if needed). To get a native build, [build it from source](#build-and-run-from-source).
 
-Until there are published releases, build it yourself (below).
+**Opening an unsigned app.** 2ndBrain is not signed with an Apple Developer ID yet, so macOS blocks it the first time. This is expected; nothing is wrong with the file.
+
+1. Double-click **2ndBrain**. macOS shows a warning. Click **Done** (not "Move to Trash").
+2. Open **System Settings → Privacy & Security** and scroll down to the **Security** section.
+3. Next to the message about "2ndBrain" click **Open Anyway**, then confirm with your password or Touch ID.
+
+After that it opens normally. (On macOS 14 and older, right-clicking the app and choosing **Open** also works.)
 
 ## Build and run from source
 
@@ -88,8 +95,8 @@ Until there are published releases, build it yourself (below).
 **Run in development**
 
 ```bash
-git clone <this repository>
-cd secondbrain
+git clone https://github.com/13turtles/2ndbrain.git
+cd 2ndbrain
 npm install
 npm run app
 ```
@@ -109,6 +116,14 @@ The result is `src-tauri/target/release/bundle/macos/2ndBrain.app`. Drag it into
 ```bash
 npx tsc --noEmit
 ```
+
+**Run the unit tests**
+
+```bash
+npm test
+```
+
+The tests (in `src/*.test.ts`, run with [Vitest](https://vitest.dev)) cover the pure logic: date helpers, web-address cleanup, `[[link]]` parsing and the Markdown export. They need no app window and no database. Use `npm run test:watch` while you work.
 
 ## Where your data lives
 
@@ -177,7 +192,7 @@ Ideas that are parked for now, in no particular order:
 
 - **Found a bug or have an idea?** Open an issue. For bugs, say what you did, what you expected, what happened, and your macOS version. A screenshot helps.
 - **Want to change something?** For anything bigger than a small fix, please open an issue first so we can agree on the direction. The app is deliberately small and light, so features that add weight or need the network are unlikely to fit.
-- **Send a pull request** from a branch, keep it focused on one thing, and make sure `npx tsc --noEmit` passes and the app still runs with `npm run app`.
+- **Send a pull request** from a branch, keep it focused on one thing, and make sure `npx tsc --noEmit` and `npm test` pass and the app still runs with `npm run app`. Please add or update a test when you change logic that has one.
 
 **Guidelines**
 - Keep it **local-first**: no network calls, no accounts, no telemetry.
