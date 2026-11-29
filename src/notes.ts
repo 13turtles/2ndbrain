@@ -6,13 +6,14 @@ export type Note = {
   title: string;
   content: string | null;
   plain_text: string;
+  date_start: string | null;
   created_at: number;
   updated_at: number;
   deleted_at: number | null;
 };
 
 const COLUMNS =
-  "id, title, content, plain_text, created_at, updated_at, deleted_at";
+  "id, title, content, plain_text, date_start, created_at, updated_at, deleted_at";
 
 export async function listNotes(): Promise<Note[]> {
   const db = await getDb();
@@ -20,6 +21,15 @@ export async function listNotes(): Promise<Note[]> {
     `SELECT ${COLUMNS} FROM nodes
      WHERE type = 'note' AND deleted_at IS NULL
      ORDER BY updated_at DESC`
+  );
+}
+
+export async function listDated(): Promise<Note[]> {
+  const db = await getDb();
+  return db.select<Note[]>(
+    `SELECT ${COLUMNS} FROM nodes
+     WHERE type = 'note' AND deleted_at IS NULL AND date_start IS NOT NULL
+     ORDER BY date_start, updated_at`
   );
 }
 
@@ -32,7 +42,10 @@ export async function listTrash(): Promise<Note[]> {
   );
 }
 
-export async function createNote(title = "Untitled"): Promise<Note> {
+export async function createNote(
+  title = "Untitled",
+  date: string | null = null
+): Promise<Note> {
   const db = await getDb();
   const now = Date.now();
   const note: Note = {
@@ -40,14 +53,15 @@ export async function createNote(title = "Untitled"): Promise<Note> {
     title,
     content: null,
     plain_text: "",
+    date_start: date,
     created_at: now,
     updated_at: now,
     deleted_at: null,
   };
   await db.execute(
-    `INSERT INTO nodes (id, type, title, content, plain_text, created_at, updated_at)
-     VALUES ($1, 'note', $2, $3, $4, $5, $6)`,
-    [note.id, note.title, note.content, note.plain_text, now, now]
+    `INSERT INTO nodes (id, type, title, content, plain_text, date_start, created_at, updated_at)
+     VALUES ($1, 'note', $2, $3, $4, $5, $6, $7)`,
+    [note.id, note.title, note.content, note.plain_text, date, now, now]
   );
   await db.execute(
     "INSERT INTO nodes_fts (id, title, plain_text) VALUES ($1, $2, $3)",
@@ -70,6 +84,17 @@ export async function updateNote(
   await db.execute(
     "INSERT INTO nodes_fts (id, title, plain_text) VALUES ($1, $2, $3)",
     [id, patch.title, patch.plain_text]
+  );
+}
+
+export async function setNoteDate(
+  id: string,
+  date: string | null
+): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    "UPDATE nodes SET date_start = $1, updated_at = $2 WHERE id = $3",
+    [date, Date.now(), id]
   );
 }
 
@@ -120,11 +145,26 @@ export async function searchNotes(q: string): Promise<Note[]> {
   }
   const phrase = `"${q.replace(/"/g, '""')}"`;
   return db.select<Note[]>(
-    `SELECT n.id, n.title, n.content, n.plain_text,
+    `SELECT n.id, n.title, n.content, n.plain_text, n.date_start,
             n.created_at, n.updated_at, n.deleted_at
      FROM nodes_fts JOIN nodes n ON n.id = nodes_fts.id
      WHERE nodes_fts MATCH $1 AND n.type = 'note' AND n.deleted_at IS NULL
      ORDER BY n.updated_at DESC LIMIT 50`,
     [phrase]
   );
+}
+
+export async function findDaily(
+  date: string,
+  title: string
+): Promise<Note | null> {
+  const db = await getDb();
+  const rows = await db.select<Note[]>(
+    `SELECT ${COLUMNS} FROM nodes
+     WHERE type = 'note' AND deleted_at IS NULL
+       AND date_start = $1 AND title = $2
+     LIMIT 1`,
+    [date, title]
+  );
+  return rows[0] ?? null;
 }

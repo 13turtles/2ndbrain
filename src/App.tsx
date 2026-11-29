@@ -2,17 +2,21 @@ import { useEffect, useRef, useState } from "react";
 import Canvas from "./Canvas";
 import Editor from "./Editor";
 import QuickSwitcher from "./QuickSwitcher";
+import Calendar from "./Calendar";
 import { createEdge, deleteEdge, linkedNotes, type LinkedNote } from "./graph";
 import { findNoteIdByTitle, syncTextLinks } from "./links";
 import { resolveImages } from "./assets";
+import { prettyDate, todayIso } from "./dates";
 import {
   createNote,
+  findDaily,
   listNotes,
   listTrash,
   purgeExpired,
   purgeNote,
   restoreNote,
   searchNotes,
+  setNoteDate,
   softDeleteNote,
   updateNote,
   type Note,
@@ -29,7 +33,7 @@ import {
 } from "./tags";
 
 type Draft = { id: string; title: string; content: string; plain_text: string };
-type View = "canvas" | "notes" | "trash";
+type View = "canvas" | "notes" | "calendar" | "trash";
 
 const Dot = ({ color }: { color: string | null }) => (
   <span
@@ -62,6 +66,7 @@ export default function App() {
   const [tagNoteIds, setTagNoteIds] = useState<Set<string> | null>(null);
   const [tagInput, setTagInput] = useState("");
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [calendarKey, setCalendarKey] = useState(0);
   const [connections, setConnections] = useState<LinkedNote[]>([]);
   const [unresolved, setUnresolved] = useState<string[]>([]);
   const [linkInput, setLinkInput] = useState("");
@@ -186,6 +191,7 @@ export default function App() {
     setPreview(null);
     if (v === "trash") await refreshTrash();
     if (v === "canvas") setCanvasKey((k) => k + 1);
+    if (v === "calendar") setCalendarKey((k) => k + 1);
   };
 
   const openFromCanvas = async (id: string) => {
@@ -211,6 +217,38 @@ export default function App() {
     await flush();
     const note = await createNote(name);
     await refresh();
+    setView("notes");
+    setQuery("");
+    setResults(null);
+    await applyTagFilter(null);
+    await select(note);
+  };
+
+    const changeDate = async (value: string) => {
+    if (!selected) return;
+    const date = value || null;
+    await setNoteDate(selected.id, date);
+    setSelected({ ...selected, date_start: date });
+    await refresh();
+    setCalendarKey((k) => k + 1);
+  };
+
+  const createOnDate = async (date: string) => {
+    await flush();
+    const note = await createNote("", date);
+    await refresh();
+    setView("notes");
+    await select(note);
+  };
+
+  const openToday = async () => {
+    await flush();
+    const iso = todayIso();
+    const title = prettyDate(iso);
+    let note = await findDaily(iso, title);
+    if (!note) note = await createNote(title, iso);
+    await refresh();
+    setCalendarKey((k) => k + 1);
     setView("notes");
     setQuery("");
     setResults(null);
@@ -293,14 +331,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-  const onKey = (e: KeyboardEvent) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      setSwitcherOpen((o) => !o);
-    }
-  };
-  window.addEventListener("keydown", onKey);
-  return () => window.removeEventListener("keydown", onKey);
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSwitcherOpen((o) => !o);
+      } else if (mod && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        void openToday();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const visibleNotes = (results ?? notes).filter(
@@ -323,17 +365,27 @@ export default function App() {
   return (
     <div className="flex h-screen">
       <aside
-        className="flex w-64 flex-col border-r"
+        className="flex w-72 flex-col border-r"
         style={{ borderColor: "var(--tea)" }}
       >
         <div className="flex items-center justify-between p-3">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-x-2 gap-y-1">
             {tab("canvas", "Canvas")}
             {tab("notes", "Notes")}
+            {tab("calendar", "Calendar")}
             {tab("trash", "Trash")}
           </div>
         </div>
-        {view !== "trash" && (
+        <div className="px-3 pb-2">
+          <button
+            className="rounded border px-3 py-1 text-sm"
+            style={{ borderColor: "var(--vermilion)", color: "var(--vermilion)" }}
+            onClick={openToday}
+          >
+            Today's note <span className="opacity-60">⌘D</span>
+          </button>
+        </div>
+        {view !== "trash" && view !== "calendar" && ( 
           <div className="px-3 pb-2">
             <button
               className="rounded px-3 py-1 text-sm text-white"
@@ -392,6 +444,13 @@ export default function App() {
               Drag from the dot on a card's edge to another card to link them.
             </p>
             <p className="mt-2">Select a link and press Backspace to remove it.</p>
+          </div>
+        )}
+
+        {view === "calendar" && (
+          <div className="flex-1 overflow-auto p-3 text-sm opacity-80">
+            <p>Click a day to see its notes.</p>
+            <p className="mt-2">Set a note's date in its header.</p>
           </div>
         )}
 
@@ -492,6 +551,14 @@ export default function App() {
           <Canvas onOpen={openFromCanvas} refreshKey={canvasKey} />
         )}
 
+        {view === "calendar" && (
+          <Calendar
+            refreshKey={calendarKey}
+            onOpen={openFromCanvas}
+            onCreate={createOnDate}
+          />
+        )}
+
         {view === "trash" &&
           (preview ? (
             <>
@@ -523,6 +590,14 @@ export default function App() {
                   }}
                 />
                 <span className="text-xs opacity-60">{status}</span>
+                <input
+                  type="date"
+                  className="rounded border bg-white px-2 py-0.5 text-xs outline-none"
+                  style={{ borderColor: "var(--tea)" }}
+                  title="Note date"
+                  value={selected.date_start ?? ""}
+                  onChange={(e) => changeDate(e.target.value)}
+                />
                 <button
                   className="rounded border px-2 py-1 text-sm"
                   style={{ borderColor: "var(--tea)" }}
