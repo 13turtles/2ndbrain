@@ -285,7 +285,7 @@ export default function Canvas({ onOpen, refreshKey }: Props) {
             )}
             {!isHome && (
               <button
-                className={`${btnClass} !border-accent-text text-accent-text`}
+                className={`${btnClass} border-accent-text! text-accent-text`}
                 title="Notes are kept; only this canvas layout is deleted"
                 onClick={removeCanvas}
               >

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Canvas from "./Canvas";
 import Editor from "./Editor";
 import QuickSwitcher from "./QuickSwitcher";
+import { autoBackupIfDue } from "./backups";
 import Calendar from "./Calendar";
 import Data from "./Data";
 import { createEdge, deleteEdge, linkedNotes, type LinkedNote } from "./graph";
@@ -344,6 +345,7 @@ export default function App() {
   useEffect(() => {
     (async () => {
       await purgeExpired();
+      void autoBackupIfDue();
       const list = await refresh();
       await refreshTrash();
       await refreshTags();

@@ -1,16 +1,20 @@
 import { useEffect, useState } from "react";
 import { appDataDir } from "@tauri-apps/api/path";
-import { open, save } from "@tauri-apps/plugin-dialog";
+import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { backupTo, exportJsonTo, exportMarkdownTo } from "./exporter";
+import { autoBackupInfo, restoreFrom, type BackupInfo } from "./backups";
 import { todayIso } from "./dates";
 
 export default function Data() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [dataDir, setDataDir] = useState("");
+  const [progress, setProgress] = useState("");
+  const [auto, setAuto] = useState<BackupInfo | null>(null);
 
   useEffect(() => {
     appDataDir().then(setDataDir);
+    autoBackupInfo().then(setAuto).catch(console.error);
   }, []);
 
   const run = async (job: () => Promise<string | null>) => {
@@ -61,6 +65,26 @@ export default function Data() {
       return `Backup saved to ${path}`;
     });
 
+  const doRestore = () =>
+    run(async () => {
+      const picked = await open({
+        multiple: false,
+        directory: false,
+        defaultPath: auto?.dir,
+        title: "Choose a 2ndBrain backup (.zip)",
+        filters: [{ name: "Zip", extensions: ["zip"] }],
+      });
+      if (!picked || Array.isArray(picked)) return null;
+      const ok = await ask(
+        "Restoring replaces ALL notes, links, tags and images currently in the app with the contents of this backup.\n\nA safety backup of the current state is saved first.",
+        { title: "Restore backup?", kind: "warning", okLabel: "Restore", cancelLabel: "Cancel" }
+      );
+      if (!ok) return null;
+      const r = await restoreFrom(picked, setProgress);
+      setTimeout(() => window.location.reload(), 2500);
+      return `Restored ${r.notes} notes and ${r.images} image files. Safety backup of the previous state: ${r.safety}. Reloading…`;
+    });
+
   const card = "rounded-lg border border-border bg-surface p-4";
   const btn = "mt-3 h-9 rounded-sm px-3.5 text-body disabled:opacity-45";
   const btnPrimary = `${btn} bg-accent-strong text-white hover:brightness-90`;
@@ -72,6 +96,29 @@ export default function Data() {
       <p className="mt-2 text-muted">
         Everything is stored on this Mac in: {dataDir || "…"}
       </p>
+
+      <p className="mt-1 text-body text-muted">
+        Automatic backup: once a day when you open the app, the last 7 are kept
+        {auto
+          ? ` (${auto.count} stored, latest ${auto.last ?? "none yet"}) in ${auto.dir}`
+          : ""}
+        .
+      </p>
+
+      {(busy || msg) && (
+        <div
+          role="status"
+          className={`mt-4 rounded-lg border px-4 py-3 ${
+            busy || msg?.ok
+              ? "border-border bg-surface"
+              : "border-accent-text bg-surface text-accent-text"
+          }`}
+        >
+          {busy
+            ? `Working…${progress ? ` (${progress})` : ""}`
+            : msg?.text}
+        </div>
+      )}
 
       <div className="mt-5 flex flex-col gap-4">
         <div className={card}>
@@ -85,6 +132,17 @@ export default function Data() {
             onClick={doBackup}
           >
             Create backup…
+          </button>
+        </div>
+
+        <div className={card}>
+          <div className="font-semibold">Restore from backup</div>
+          <p className="mt-1 text-body text-muted">
+            Replaces everything in the app with the contents of a backup zip.
+            A safety backup of the current state is saved first.
+          </p>
+          <button className={btnNeutral} disabled={busy} onClick={doRestore}>
+            Restore…
           </button>
         </div>
 
@@ -117,12 +175,6 @@ export default function Data() {
         </div>
       </div>
 
-      {busy && <p className="mt-4 text-muted">Working…</p>}
-      {msg && (
-        <p className={`mt-4 ${msg.ok ? "text-text" : "text-accent-text"}`}>
-          {msg.text}
-        </p>
-      )}
     </div>
   );
 }
