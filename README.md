@@ -24,7 +24,11 @@ No account, no cloud, no tracking. Your notes never leave your computer.
 
 ![Calendar view for November 2026 with today highlighted](docs/screenshots/calendar.png)
 
-*The notes in these screenshots are sample content. Dark mode and the Settings pages (appearance, trash, data) are not shown.*
+**Dark mode:** light, dark, or automatic (it follows macOS). Every screen has both looks.
+
+![Calendar view in dark mode](docs/screenshots/calendar-dark.png)
+
+*The notes in these screenshots are sample content. The Settings pages (appearance, trash, data) are not shown.*
 
 ## What it does
 
