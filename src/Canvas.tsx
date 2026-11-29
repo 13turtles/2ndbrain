@@ -34,7 +34,7 @@ import { listNotes, type Note } from "./notes";
 type Props = {
   onOpen: (id: string) => void;
   refreshKey: number;
-  dark: boolean;
+  dark?: boolean; // unused: theme comes from CSS variables
 };
 
 const KEY = "2ndbrain.canvas";
@@ -76,7 +76,7 @@ const btnStyle = { borderColor: "var(--tea)" };
 const btnClass = "rounded border px-2 py-0.5 text-sm";
 const selClass = "rounded border bg-surface px-2 py-0.5 text-sm outline-none";
 
-export default function Canvas({ onOpen, refreshKey, dark }: Props) {
+export default function Canvas({ onOpen, refreshKey }: Props) {
   const [canvases, setCanvases] = useState<CanvasInfo[]>([]);
   const [canvasId, setCanvasId] = useState<string>(readSaved);
   const [allNotes, setAllNotes] = useState<Note[]>([]);
@@ -351,7 +351,6 @@ export default function Canvas({ onOpen, refreshKey, dark }: Props) {
             onNodeDoubleClick={(_, node) => onOpen(node.id)}
             onEdgesDelete={(deleted) => deleted.forEach((e) => deleteEdge(e.id))}
             connectionMode={ConnectionMode.Loose}
-            colorMode={dark ? "dark" : "light"}
             style={{ "--xy-background-color": "var(--moon)" } as CSSProperties}
             fitView
           >
