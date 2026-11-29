@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Personal project planning notes (kept locally, not published)
+temp_project_plan/
+
+# macOS folder metadata (explicit; also matched in every subfolder)
+.DS_Store
+**/.DS_Store
