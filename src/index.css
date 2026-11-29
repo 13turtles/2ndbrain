@@ -27,3 +27,29 @@ body {
 .ProseMirror a { color: var(--jade); text-decoration: underline; }
 .ProseMirror img { max-width: 100%; height: auto; border-radius: 6px; margin: .5rem 0; }
 .ProseMirror img.ProseMirror-selectednode { outline: 2px solid var(--vermilion); }
+
+.ProseMirror a.link-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  margin: 0.5rem 0;
+  border: 1px solid var(--jade);
+  border-left: 4px solid var(--vermilion);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: default;
+}
+.ProseMirror a.link-card .lc-title { font-weight: 500; }
+.ProseMirror a.link-card .lc-url {
+  font-size: 0.75rem;
+  opacity: 0.7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ProseMirror a.link-card.ProseMirror-selectednode {
+  outline: 2px solid var(--vermilion);
+}
