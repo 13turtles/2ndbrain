@@ -24,6 +24,7 @@ Almost all app logic is TypeScript in `src/`. The Rust side is a thin shell (plu
 | Run the app (hot reload) | `npm run app` (runs `tauri dev`; quit with ⌘Q) |
 | Type check | `npx tsc --noEmit` |
 | Unit tests | `npm test` (Vitest; `npm run test:watch` while working) |
+| Test coverage | `npm run coverage` (report in `coverage/index.html`) |
 | Build the `.app` | `npm run tauri build -- --bundles app` |
 
 **Before you say a change is done**, run `npx tsc --noEmit` and `npm test`; both must pass. The same two checks run on every pull request (`.github/workflows/checks.yml`). They cannot open the app window, so for UI changes, say what the person should click to test it in `npm run app`.
@@ -55,7 +56,7 @@ src-tauri/          Rust shell, tauri.conf.json, capabilities, icons
 4. **Use the design tokens**, not raw colours: Tailwind classes such as `bg-surface`, `bg-side`, `text-text`, `text-muted`, `border-border`, `text-accent-text`, `bg-accent-strong` (defined in `src/tokens.css`, mapped in `src/index.css`). Every screen must work in light **and** dark mode.
 5. **Keep the Tauri versions in step.** The npm packages `@tauri-apps/*` and the Rust crates `tauri`, `tauri-build`, `tauri-plugin-*` must share the same major.minor version, or the build fails. Do not bump one side alone. Dependabot is set to allow only patch updates for them.
 6. **Small and readable over clever.** The maintainer is learning, so prefer plain code with a short comment on the *why*. Keep each change focused on one thing.
-7. **No real user data in tests or experiments.** Tests cover pure logic and need no app window or database. For measurements, use a scratch database with invented notes, never the real data folder.
+7. **No real user data in tests or experiments.** Tests need no app window; data modules run against the in-memory database in `src/test/memoryDb.ts`, and file code against the pretend file system in `src/test/fakeFs.ts` (see `notes.test.ts` and `backups.test.ts` for the pattern). For measurements, use a scratch database with invented notes, never the real data folder.
 
 ## Gotchas
 

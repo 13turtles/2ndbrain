@@ -2,6 +2,8 @@
 # It runs for every pull request (yours and Dependabot's) and for every push to main.
 # A green tick on the pull request means: the code compiles and all tests pass.
 # It does NOT build the macOS app; try that yourself with `npm run app` before a release.
+#
+# After a merge to main, a second job also updates the coverage badge in the README.
 name: Checks
 
 on:
@@ -9,7 +11,7 @@ on:
   push:
     branches: [main]
 
-# Only read access is needed: this workflow checks code, it changes nothing.
+# By default every job may only read the code. Only the badge job below asks for more.
 permissions:
   contents: read
 
@@ -38,5 +40,64 @@ jobs:
       - name: Type check
         run: npx tsc --noEmit
 
-      - name: Unit tests
-        run: npm test
+      # Runs all unit tests and measures how much of the code they cover.
+      - name: Unit tests with coverage
+        run: npm run coverage
+
+      # Keeps the coverage numbers for the badge job below.
+      - name: Save coverage summary
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v5
+        with:
+          name: coverage-summary
+          path: coverage/coverage-summary.json
+          retention-days: 1
+
+  # Only after a merge to main (never for pull requests): writes the coverage
+  # percentage to the file coverage.json on the separate branch `badges`.
+  # The README badge (via shields.io) reads that file.
+  coverage-badge:
+    needs: typecheck-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # needed to push to the `badges` branch
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Get the coverage summary
+        uses: actions/download-artifact@v5
+        with:
+          name: coverage-summary
+          path: ${{ runner.temp }}
+
+      - name: Turn the numbers into a badge file
+        env:
+          SUMMARY: ${{ runner.temp }}/coverage-summary.json
+          BADGE: ${{ runner.temp }}/coverage.json
+        run: |
+          node -e '
+            const fs = require("fs");
+            const pct = JSON.parse(fs.readFileSync(process.env.SUMMARY, "utf8")).total.lines.pct;
+            const color = pct >= 80 ? "brightgreen" : pct >= 60 ? "green" : pct >= 40 ? "yellow" : pct >= 20 ? "orange" : "red";
+            const badge = { schemaVersion: 1, label: "coverage", message: Math.round(pct) + "%", color };
+            fs.writeFileSync(process.env.BADGE, JSON.stringify(badge) + "\n");
+            console.log("Line coverage:", pct + "%");
+          '
+
+      # The `badges` branch holds only coverage.json. It is replaced on every
+      # run (one commit, no history), so it never grows.
+      - name: Publish to the badges branch
+        env:
+          BADGE: ${{ runner.temp }}/coverage.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan badges
+          git rm -rf --quiet .
+          cp "$BADGE" coverage.json
+          git add coverage.json
+          git commit -m "Update coverage badge"
+          git push --force origin badges

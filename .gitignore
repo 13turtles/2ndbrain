@@ -29,3 +29,6 @@ temp_project_plan/
 # macOS folder metadata (explicit; also matched in every subfolder)
 .DS_Store
 **/.DS_Store
+
+# Test coverage reports (made by `npm run coverage`)
+coverage/
