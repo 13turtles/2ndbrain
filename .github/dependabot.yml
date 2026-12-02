@@ -30,6 +30,18 @@ updates:
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
 
+  # ---- GitHub Actions (.github/workflows/*.yml) ----
+  # Keeps the actions used by the "Checks" workflow (checkout, setup-node) up to date.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns: ["*"]
+
   # ---- Rust (src-tauri/Cargo.toml) ----
   - package-ecosystem: "cargo"
     directory: "/src-tauri"

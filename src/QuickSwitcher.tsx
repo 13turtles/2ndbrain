@@ -67,14 +67,30 @@ export default function QuickSwitcher({ onClose, onOpen, onCreate }: Props) {
         className="w-lg overflow-hidden rounded-lg border border-border bg-surface shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <input
-          ref={inputRef}
-          className="h-12 w-full border-b border-border bg-transparent px-4 text-body outline-none"
-          placeholder="Jump to a note, or type a new title…"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={onKey}
-        />
+        <div className="relative">
+          <input
+            ref={inputRef}
+            className="h-12 w-full border-b border-border bg-transparent pl-4 pr-11 text-body outline-none"
+            placeholder="Jump to a note, or type a new title…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={onKey}
+          />
+          {q && (
+            <button
+              type="button"
+              aria-label="Clear"
+              title="Clear"
+              className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full text-muted hover:bg-side hover:text-text"
+              onClick={() => {
+                setQ("");
+                inputRef.current?.focus();
+              }}
+            >
+              ×
+            </button>
+          )}
+        </div>
         <ul>
           {items.map((n, i) => (
             <li

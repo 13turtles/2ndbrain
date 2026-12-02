@@ -1,0 +1,42 @@
+# Runs the type check and the unit tests on GitHub's computers.
+# It runs for every pull request (yours and Dependabot's) and for every push to main.
+# A green tick on the pull request means: the code compiles and all tests pass.
+# It does NOT build the macOS app; try that yourself with `npm run app` before a release.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Only read access is needed: this workflow checks code, it changes nothing.
+permissions:
+  contents: read
+
+# If you push again while a check is still running, stop the old run.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Install Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "lts/*"
+          cache: "npm"
+
+      - name: Install packages (exactly as in package-lock.json)
+        run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Unit tests
+        run: npm test

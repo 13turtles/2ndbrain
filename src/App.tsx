@@ -90,6 +90,7 @@ export default function App() {
   const [unresolved, setUnresolved] = useState<string[]>([]);
   const [linkInput, setLinkInput] = useState("");
 
+  const searchRef = useRef<HTMLInputElement>(null);
   const cur = useRef<Draft | null>(null);
   const dirty = useRef(false);
   const timer = useRef<number | undefined>(undefined);
@@ -452,13 +453,35 @@ export default function App() {
         )}
 
         {view === "notes" && (
-          <div className="px-5 pb-3">
+          <div className="relative px-5 pb-3">
             <input
-              className={`${field} w-full`}
+              ref={searchRef}
+              className={`${field} w-full pr-9`}
               placeholder="Search notes"
               value={query}
               onChange={(e) => runSearch(e.target.value)}
+              onKeyDown={(e) => {
+                // Escape clears the whole search at once.
+                if (e.key === "Escape" && query && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  runSearch("");
+                }
+              }}
             />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                title="Clear search"
+                className="absolute right-7 top-1.5 flex h-6 w-6 items-center justify-center rounded-full text-muted hover:bg-side hover:text-text"
+                onClick={() => {
+                  runSearch("");
+                  searchRef.current?.focus();
+                }}
+              >
+                ×
+              </button>
+            )}
           </div>
         )}
 
@@ -604,11 +627,7 @@ export default function App() {
         }
       >
         {view === "canvas" && (
-          <Canvas
-            onOpen={openFromCanvas}
-            refreshKey={canvasKey}
-            dark={dark}
-          />
+          <Canvas onOpen={openFromCanvas} refreshKey={canvasKey} />
         )}
 
         {view === "calendar" && (

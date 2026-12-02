@@ -192,7 +192,8 @@ Ideas that are parked for now, in no particular order:
 
 - **Found a bug or have an idea?** Open an issue. For bugs, say what you did, what you expected, what happened, and your macOS version. A screenshot helps.
 - **Want to change something?** For anything bigger than a small fix, please open an issue first so we can agree on the direction. The app is deliberately small and light, so features that add weight or need the network are unlikely to fit.
-- **Send a pull request** from a branch, keep it focused on one thing, and make sure `npx tsc --noEmit` and `npm test` pass and the app still runs with `npm run app`. Please add or update a test when you change logic that has one.
+- **Send a pull request** from a branch, keep it focused on one thing, and make sure `npx tsc --noEmit` and `npm test` pass and the app still runs with `npm run app`. Please add or update a test when you change logic that has one. Every pull request runs the type check and the tests automatically on GitHub; a green tick means both passed.
+- **Using an AI coding assistant?** Point it to [AGENTS.md](AGENTS.md): it lists the commands, the rules and the known pitfalls of this project.
 
 **Guidelines**
 - Keep it **local-first**: no network calls, no accounts, no telemetry.

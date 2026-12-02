@@ -35,7 +35,6 @@ import { tagsByNote } from "./tags";
 type Props = {
   onOpen: (id: string) => void;
   refreshKey: number;
-  dark?: boolean; // unused: theme comes from CSS variables
 };
 
 const KEY = "2ndbrain.canvas";
