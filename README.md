@@ -4,6 +4,11 @@
 
 <h1 align="center">2ndBrain</h1>
 
+<p align="center">
+  <a href="https://github.com/13turtles/2ndbrain/actions/workflows/checks.yml"><img src="https://github.com/13turtles/2ndbrain/actions/workflows/checks.yml/badge.svg?branch=main" alt="Checks: type check and tests"></a>
+  <a href="#build-and-run-from-source"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/13turtles/2ndbrain/badges/coverage.json" alt="Test coverage"></a>
+</p>
+
 A light, local-first notes app for the Mac. Notes live as a **network of linked items**, not a fixed folder tree: link them with `[[double brackets]]`, arrange them on free-form canvases, find them again with fast search, and keep everything on your own machine.
 
 No account, no cloud, no tracking. Your notes never leave your computer.
@@ -123,7 +128,15 @@ npx tsc --noEmit
 npm test
 ```
 
-The tests (in `src/*.test.ts`, run with [Vitest](https://vitest.dev)) cover the pure logic: date helpers, web-address cleanup, `[[link]]` parsing and the Markdown export. They need no app window and no database. Use `npm run test:watch` while you work.
+The tests (in `src/*.test.ts`, run with [Vitest](https://vitest.dev)) cover the logic behind the screens: notes, Trash and search (including Chinese), tags, canvases and links, images, automatic backups and restore, the JSON and Markdown exports, the backup zip, date helpers, web-address cleanup and `[[link]]` parsing. They need no app window. The data code runs against a temporary in-memory database (Node's built-in SQLite) and a pretend file system, so your own notes and files are never touched. Use `npm run test:watch` while you work.
+
+**See the test coverage**
+
+```bash
+npm run coverage
+```
+
+This prints a table of how much of each file the tests run, and writes a browsable report to `coverage/index.html`. The coverage badge above is updated automatically after every merge to `main`. It counts the logic files (`src/*.ts`) only: the screen components (`App.tsx`, `Editor.tsx` and so on) need an app window and have no unit tests, so they are left out of the number.
 
 ## Where your data lives
 
